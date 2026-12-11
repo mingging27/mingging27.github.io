@@ -542,8 +542,13 @@ def main() -> int:
     )
     (DIST / ".nojekyll").write_text("", encoding="utf-8")
 
-    for name in ("style.css", "app.js"):
-        shutil.copyfile(STATIC_DIR / name, DIST / "static" / name)
+    # static/ 아래 파일은 그대로 복사합니다. images/ 같은 하위 폴더도 포함합니다.
+    for path in sorted(STATIC_DIR.rglob("*")):
+        if not path.is_file():
+            continue
+        target = DIST / "static" / path.relative_to(STATIC_DIR)
+        target.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(path, target)
     (DIST / "static" / "code.css").write_text(build_code_css(), encoding="utf-8")
 
     sitemap = build_sitemap(site, posts, ["/tags/"])
