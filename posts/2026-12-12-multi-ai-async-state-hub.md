@@ -23,7 +23,9 @@ mode: automation
 
 ## 전체 구조
 
-![기술 카드뉴스 자동화 아키텍처 — 로컬 크론(Gemini) × 클라우드 예약(Claude) × Google Docs 공용 보드](/static/images/multi-ai-async-architecture.jpg)
+[![기술 카드뉴스 자동화 아키텍처 — 로컬 크론(Gemini) × 클라우드 예약(Claude) × Google Docs 공용 보드](/static/images/multi-ai-async-architecture.jpg)](/static/images/multi-ai-async-architecture.jpg)
+
+*이미지를 누르면 원본 크기로 볼 수 있습니다.*
 
 | 구성 요소 | 위치 | 역할 |
 | --- | --- | --- |
