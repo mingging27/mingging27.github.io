@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>mingging27.log</title>
+<meta name="description" content="ESP32, 보안, 자동화를 만들면서 정리한 기술 노트. 커밋에서 나온 트러블슈팅과 교안 밖에서 따로 파본 개념을 같은 형식으로 씁니다.">
+<meta name="author" content="mingging27">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101112" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="website">
+<meta property="og:title" content="mingging27.log">
+<meta property="og:description" content="ESP32, 보안, 자동화를 만들면서 정리한 기술 노트. 커밋에서 나온 트러블슈팅과 교안 밖에서 따로 파본 개념을 같은 형식으로 씁니다.">
+<meta property="og:url" content="https://mingging27.github.io/">
+<meta property="og:site_name" content="mingging27.log">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://mingging27.github.io/">
+<link rel="alternate" type="application/rss+xml" title="mingging27.log" href="/feed.xml">
+<link rel="stylesheet" href="/static/style.css">
+<link rel="stylesheet" href="/static/code.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f6f5c'/%3E%3Cpath d='M9 22V10h3.2l3.8 7 3.8-7H23v12h-2.6v-7.6L17 21h-2l-3.4-6.6V22z' fill='%23fff'/%3E%3C/svg%3E">
+<script>
+(function () {
+  try {
+    var saved = localStorage.getItem("theme");
+    var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = saved || (dark ? "dark" : "light");
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="/">mingging27.log</a>
+    <nav class="nav">
+      <a href="/">글</a>
+      <a href="/tags/">태그</a>
+      <a href="/feed.xml">RSS</a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="테마 바꾸기"></button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <section class="intro">
+    <h1 class="intro-title">mingging27.log</h1>
+    <p class="intro-text">만들다 부딪힌 것과, 그걸 이해하게 된 과정을 남깁니다.</p>
+  </section>
+
+  <section class="filter-bar">
+    <label class="search">
+      <span class="sr-only">글 검색</span>
+      <input id="post-search" type="search" placeholder="제목·요약·태그로 찾기 ( / )" autocomplete="off">
+    </label>
+    <div class="tag-bar"><a class="pill" href="/tags/%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85/">#트러블슈팅 <span class="count">2</span></a><a class="pill" href="/tags/BLE/">#BLE <span class="count">1</span></a><a class="pill" href="/tags/ESP32/">#ESP32 <span class="count">1</span></a><a class="pill" href="/tags/iOS/">#iOS <span class="count">1</span></a><a class="pill" href="/tags/%EB%84%A4%ED%8A%B8%EC%9B%8C%ED%81%AC/">#네트워크 <span class="count">1</span></a><a class="pill" href="/tags/%EB%94%A5%EB%8B%A4%EC%9D%B4%EB%B8%8C/">#딥다이브 <span class="count">1</span></a><a class="pill" href="/tags/%EB%B3%B4%EC%95%88/">#보안 <span class="count">1</span></a><a class="pill" href="/tags/%EC%9D%B8%EC%A6%9D/">#인증 <span class="count">1</span></a></div>
+  </section>
+
+  <ol class="post-list" id="post-list">
+      <li class="post-row" data-search="esp32-s3에서 ble ams로 아이폰 음악 정보 읽기 ams 구독은 성공했는데 알림이 한 번도 오지 않았습니다. 원인은 엔티티 속성 플래그를 쓰지 않은 것과, ios 쪽에 남아 있던 본딩 캐시였습니다. esp32 ble 트러블슈팅">
+        <a class="row-link" href="/posts/2026-12-09-esp32-s3-ble-ams-music-info/">
+          <div class="row-meta"><time datetime="2026-12-09T21:40:00+09:00">2026. 12. 09.</time><span aria-hidden="true">·</span><span>3분</span></div>
+          <h2 class="row-title">ESP32-S3에서 BLE AMS로 아이폰 음악 정보 읽기</h2>
+          <p class="row-summary">AMS 구독은 성공했는데 알림이 한 번도 오지 않았습니다. 원인은 엔티티 속성 플래그를 쓰지 않은 것과, iOS 쪽에 남아 있던 본딩 캐시였습니다.</p>
+          <div class="tags"><span class="pill">#ESP32</span><span class="pill">#BLE</span><span class="pill">#트러블슈팅</span></div>
+        </a>
+      </li>
+      <li class="post-row" data-search="ios 단축어에서 로컬 서버로 post가 안 될 때 확인한 세 가지 단축어는 &quot;완료&quot;라고 하는데 서버 로그에는 요청이 없었습니다. ats, 로컬 네트워크 권한, content-type 순서로 좁혔습니다. ios 네트워크 트러블슈팅">
+        <a class="row-link" href="/posts/2026-12-08-ios-shortcuts-local-post/">
+          <div class="row-meta"><time datetime="2026-12-08T15:10:00+09:00">2026. 12. 08.</time><span aria-hidden="true">·</span><span>3분</span></div>
+          <h2 class="row-title">iOS 단축어에서 로컬 서버로 POST가 안 될 때 확인한 세 가지</h2>
+          <p class="row-summary">단축어는 &quot;완료&quot;라고 하는데 서버 로그에는 요청이 없었습니다. ATS, 로컬 네트워크 권한, Content-Type 순서로 좁혔습니다.</p>
+          <div class="tags"><span class="pill">#iOS</span><span class="pill">#네트워크</span><span class="pill">#트러블슈팅</span></div>
+        </a>
+      </li>
+      <li class="post-row" data-search="알림톡으로 인증번호를 보내는 이유 — sms와 무엇이 다른가 문자 대신 카카오톡으로 인증번호를 보내는 건 보안이 강해서가 아니라 도달률과 비용 때문입니다. mfa 관점에서 두 채널의 차이를 정리했습니다. 딥다이브 인증 보안">
+        <a class="row-link" href="/posts/2026-12-05-kakaotalk-otp-vs-sms-mfa/">
+          <div class="row-meta"><time datetime="2026-12-05T22:05:00+09:00">2026. 12. 05.</time><span aria-hidden="true">·</span><span>4분</span></div>
+          <h2 class="row-title">알림톡으로 인증번호를 보내는 이유 — SMS와 무엇이 다른가</h2>
+          <p class="row-summary">문자 대신 카카오톡으로 인증번호를 보내는 건 보안이 강해서가 아니라 도달률과 비용 때문입니다. MFA 관점에서 두 채널의 차이를 정리했습니다.</p>
+          <div class="tags"><span class="pill">#딥다이브</span><span class="pill">#인증</span><span class="pill">#보안</span></div>
+        </a>
+      </li>
+  </ol>
+  <p class="empty" id="empty" hidden>해당하는 글이 없습니다.</p>
+  <p class="list-foot">글 3개 · <a href="feed.xml">RSS로 구독</a></p>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>mingging27 · <a href="/feed.xml">RSS</a> · <a href="https://github.com/mingging27">GitHub</a></p>
+    <p class="muted">GitHub Pages 와 Actions 로 돌아갑니다. 광고·추적 스크립트 없음.</p>
+  </div>
+</footer>
+<script src="/static/app.js" defer></script>
+</body>
+</html>

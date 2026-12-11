@@ -1,0 +1,136 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>알림톡으로 인증번호를 보내는 이유 — SMS와 무엇이 다른가 · mingging27.log</title>
+<meta name="description" content="문자 대신 카카오톡으로 인증번호를 보내는 건 보안이 강해서가 아니라 도달률과 비용 때문입니다. MFA 관점에서 두 채널의 차이를 정리했습니다.">
+<meta name="author" content="mingging27">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101112" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="알림톡으로 인증번호를 보내는 이유 — SMS와 무엇이 다른가 · mingging27.log">
+<meta property="og:description" content="문자 대신 카카오톡으로 인증번호를 보내는 건 보안이 강해서가 아니라 도달률과 비용 때문입니다. MFA 관점에서 두 채널의 차이를 정리했습니다.">
+<meta property="og:url" content="https://mingging27.github.io/posts/2026-12-05-kakaotalk-otp-vs-sms-mfa/">
+<meta property="og:site_name" content="mingging27.log">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://mingging27.github.io/posts/2026-12-05-kakaotalk-otp-vs-sms-mfa/">
+<link rel="alternate" type="application/rss+xml" title="mingging27.log" href="../../feed.xml">
+<link rel="stylesheet" href="../../static/style.css">
+<link rel="stylesheet" href="../../static/code.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f6f5c'/%3E%3Cpath d='M9 22V10h3.2l3.8 7 3.8-7H23v12h-2.6v-7.6L17 21h-2l-3.4-6.6V22z' fill='%23fff'/%3E%3C/svg%3E">
+<script>
+(function () {
+  try {
+    var saved = localStorage.getItem("theme");
+    var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = saved || (dark ? "dark" : "light");
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../../">mingging27.log</a>
+    <nav class="nav">
+      <a href="../../">글</a>
+      <a href="../../tags/">태그</a>
+      <a href="../../feed.xml">RSS</a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="테마 바꾸기"></button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <article class="post">
+    <a class="back" href="../../">← 글 목록</a>
+    <header class="post-header">
+      <h1>알림톡으로 인증번호를 보내는 이유 — SMS와 무엇이 다른가</h1>
+      <div class="post-meta"><time datetime="2026-12-05T22:05:00+09:00">2026. 12. 05.</time><span>4분</span></div>
+      <div class="tags"><a class="pill" href="../../tags/%EB%94%A5%EB%8B%A4%EC%9D%B4%EB%B8%8C/">#딥다이브</a><a class="pill" href="../../tags/%EC%9D%B8%EC%A6%9D/">#인증</a><a class="pill" href="../../tags/%EB%B3%B4%EC%95%88/">#보안</a></div>
+    </header>
+    <div class="prose">
+<p>수업에서는 OTP를 "두 번째 요소"라고만 배웁니다. 그런데 실제 서비스는 문자 대신 카카오톡 알림톡으로 인증번호를 보내는 곳이 많아서, 채널이 바뀌면 보안 등급도 바뀌는 건지 따로 찾아봤습니다.</p>
+<h2>질문</h2>
+<blockquote>
+<p>인증번호를 SMS 대신 알림톡으로 보내는 이유가 뭔가? 보안이 더 좋아서인가, 아니면 그냥 싼 건가?</p>
+</blockquote>
+<h2>핵심 답변</h2>
+<p><strong>보안이 아니라 도달률·비용·전환율 때문입니다.</strong> MFA 분류로 보면 SMS도 알림톡도 "소유 기반(what you have)" 요소라 같은 등급입니다. 어느 쪽이 더 강한 인증이라고 말할 수 없습니다.</p>
+<p>달라지는 건 인증 강도가 아니라 <strong>전달 경로와 실패 지점</strong>입니다.</p>
+<h2>1. 채널별로 뚫리는 지점이 다르다</h2>
+<table>
+<thead>
+<tr>
+<th>채널</th>
+<th>주로 문제가 되는 지점</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>SMS</td>
+<td>발신번호 스푸핑, 문자 포워딩 악성 앱, 번호 재할당(유심 교체)</td>
+</tr>
+<tr>
+<td>알림톡</td>
+<td>카카오 계정 세션 탈취, 기기 변경·로그아웃 후 도달 실패, 수신 차단</td>
+</tr>
+</tbody>
+</table>
+<p>SMS는 <strong>번호</strong>에 묶여 있고, 알림톡은 <strong>카카오 계정 로그인 상태</strong>에 묶여 있습니다. 그래서 SMS는 유심·번호를 노리고, 알림톡은 계정을 노립니다. 채널을 바꾸면 공격 표면이 이동할 뿐, 사라지지는 않습니다.</p>
+<p>참고로 알림톡은 계정 기반이라 <strong>가입 전 사용자에게는 보낼 수 없습니다.</strong> 그래서 대부분 서비스는 회원가입 단계만 SMS로 보내고, 가입 후 알림 수단으로 알림톡을 씁니다.</p>
+<h2>2. 인증번호 자체의 취약점은 채널과 무관하다</h2>
+<p>채널을 바꿔도 그대로 남는 것들이 있습니다.</p>
+<ul>
+<li><strong>6자리 숫자는 100만 조합</strong>입니다. 시도 제한이 없으면 뚫립니다. → 시도 횟수 제한, 3~5회 실패 시 코드 폐기, 유효시간 3~5분, 1회용.</li>
+<li><strong>자동 입력 기능</strong>은 편하지만, 사용자가 인증번호를 다른 곳에 입력하도록 유도하는 피싱에는 그대로 당합니다.</li>
+<li><strong>재전송 요청</strong>이 무제한이면 문자 폭탄과 비용 폭탄이 같이 옵니다. → 번호·IP 단위 쿨다운.</li>
+</ul>
+<p>즉 채널 선택은 이 방어선들을 대체하지 못합니다. 보안은 코드 검증 로직에서 확보하는 부분이 더 큽니다.</p>
+<h2>3. 실제로 제일 많이 뚫리는 건 피싱이다</h2>
+<p>OTP를 "가로채는" 대표적인 방식은 채널 해킹이 아니라 <strong>실시간 릴레이 피싱</strong>입니다. 공격자가 진짜 서비스에 사용자 아이디로 로그인을 시도하고, 사용자에게는 "본인 확인"이라며 인증번호를 입력하게 만듭니다. 사용자가 입력한 코드가 그대로 진짜 로그인에 쓰입니다.</p>
+<p>이건 SMS든 알림톡이든 똑같이 통합니다. 그래서 요즘은 코드를 검증할 때 <strong>맥락</strong>을 같이 봅니다.</p>
+<ul>
+<li>어느 기기·지역에서 시작된 인증 요청인지 화면에 보여 주기</li>
+<li>인증 요청을 시작한 세션과 코드를 입력한 세션이 같은지 확인</li>
+<li>평소와 다른 환경이면 코드 대신 추가 확인 요구</li>
+</ul>
+<h2>4. 실무에서 결정할 때 보는 것</h2>
+<p>채널을 고르는 기준은 보안 등급표가 아니라 운영 조건입니다.</p>
+<ul>
+<li><strong>비용</strong>: SMS는 건당 과금, 알림톡은 템플릿 단가가 더 낮은 편입니다.</li>
+<li><strong>도달률</strong>: 스팸 필터·수신 차단에 걸리는 비율이 다릅니다.</li>
+<li><strong>템플릿 검수</strong>: 알림톡은 문구를 사전 검수받아야 해서 자유도가 낮습니다. 인증번호 안내처럼 정형화된 문구에 유리합니다.</li>
+<li><strong>해외 사용자</strong>: 해외 문자는 단가와 도달률이 나빠지는 경우가 있어 별도 채널을 두기도 합니다.</li>
+<li><strong>감사 로그</strong>: 어느 채널로 언제 발송·검증됐는지 남겨야 규제 대응이 쉽습니다.</li>
+</ul>
+<p>금융권처럼 규정이 강한 영역은 채널 외에 추가 요소를 요구하는 경우가 있어, 서비스 성격에 따라 별도 확인이 필요합니다.</p>
+<h2>정리</h2>
+<ul>
+<li>알림톡 OTP는 SMS OTP보다 <strong>보안이 강한 게 아니라 운영이 편한</strong> 선택입니다.</li>
+<li>보안은 채널이 아니라 <strong>시도 제한, 1회용·짧은 유효시간, 기기·세션 바인딩</strong>에서 나옵니다.</li>
+<li>채널을 바꾸면 공격 표면이 이동합니다. 피싱은 그대로 남습니다.</li>
+</ul>
+<h2>더 찾아볼 것</h2>
+<ul>
+<li>NIST SP 800-63B의 OTP(단기 패스코드) 취급 — "restricted"로 분류되는 이유</li>
+<li>유심 교체 사기(sim swap) 대응으로 통신사·서비스가 하는 조치</li>
+<li>패스키(WebAuthn)가 이 구조를 어떻게 바꾸는지</li>
+</ul>
+    </div>
+    
+    
+    <nav class="post-nav"><a class="nav-next" href="../../posts/2026-12-08-ios-shortcuts-local-post/"><span>최근 글</span>iOS 단축어에서 로컬 서버로 POST가 안 될 때 확인한 세 가지</a><span></span></nav>
+  </article>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>mingging27 · <a href="../../feed.xml">RSS</a> · <a href="https://github.com/mingging27">GitHub</a></p>
+    <p class="muted">GitHub Pages 와 Actions 로 돌아갑니다. 광고·추적 스크립트 없음.</p>
+  </div>
+</footer>
+<script src="../../static/app.js" defer></script>
+</body>
+</html>
