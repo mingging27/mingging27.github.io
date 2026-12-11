@@ -3,15 +3,15 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>현실 지도 위에 2D 광장을 얹기 — Quest-Map 설계와 막힌 지점 세 개 · mingging27.log</title>
-<meta name="description" content="카카오맵 기반 현실 퀘스트와 Canvas 2D 광장을 한 서비스로 묶은 하이브리드 LBS 프로젝트입니다. 레이어를 나눈 기준, 경제 밸런스, 연동 과정에서 실제로 막혔던 지점을 정리했습니다.">
+<title>현실 지도 위에 2D 광장을 얹기 — Quest-Map 설계와 막힌 지점 다섯 개 · mingging27.log</title>
+<meta name="description" content="카카오맵 기반 현실 퀘스트와 Canvas 2D 광장을 한 서비스로 묶은 하이브리드 LBS 프로젝트입니다. 레이어를 나눈 기준, 경제 밸런스, 외부 음원 없이 코드로 합성한 16비트 BGM, 그리고 연동 과정에서 실제로 막혔던 지점을 정리했습니다.">
 <meta name="author" content="mingging27">
 <meta name="color-scheme" content="light dark">
 <meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
 <meta name="theme-color" content="#101112" media="(prefers-color-scheme: dark)">
 <meta property="og:type" content="article">
-<meta property="og:title" content="현실 지도 위에 2D 광장을 얹기 — Quest-Map 설계와 막힌 지점 세 개 · mingging27.log">
-<meta property="og:description" content="카카오맵 기반 현실 퀘스트와 Canvas 2D 광장을 한 서비스로 묶은 하이브리드 LBS 프로젝트입니다. 레이어를 나눈 기준, 경제 밸런스, 연동 과정에서 실제로 막혔던 지점을 정리했습니다.">
+<meta property="og:title" content="현실 지도 위에 2D 광장을 얹기 — Quest-Map 설계와 막힌 지점 다섯 개 · mingging27.log">
+<meta property="og:description" content="카카오맵 기반 현실 퀘스트와 Canvas 2D 광장을 한 서비스로 묶은 하이브리드 LBS 프로젝트입니다. 레이어를 나눈 기준, 경제 밸런스, 외부 음원 없이 코드로 합성한 16비트 BGM, 그리고 연동 과정에서 실제로 막혔던 지점을 정리했습니다.">
 <meta property="og:url" content="https://mingging27.github.io/posts/2026-12-12-quest-map-lbs-metaverse-architecture/">
 <meta property="og:site_name" content="mingging27.log">
 <meta name="twitter:card" content="summary">
@@ -46,12 +46,12 @@
   <article class="post">
     <a class="back" href="../../">← 글 목록</a>
     <header class="post-header">
-      <h1>현실 지도 위에 2D 광장을 얹기 — Quest-Map 설계와 막힌 지점 세 개</h1>
-      <div class="post-meta"><time datetime="2026-12-12T06:40:00+09:00">2026. 12. 12.</time><span>8분</span></div>
+      <h1>현실 지도 위에 2D 광장을 얹기 — Quest-Map 설계와 막힌 지점 다섯 개</h1>
+      <div class="post-meta"><time datetime="2026-12-12T06:40:00+09:00">2026. 12. 12.</time><span>14분</span></div>
       <div class="tags"><a class="pill" href="../../tags/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8/">#프로젝트</a><a class="pill" href="../../tags/NextJS/">#NextJS</a><a class="pill" href="../../tags/Supabase/">#Supabase</a><a class="pill" href="../../tags/%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85/">#트러블슈팅</a></div>
     </header>
     <div class="prose">
-<p>동네를 걸으면서 깨는 퀘스트(현실 LBS)와, 접속하면 아바타로 돌아다니는 2D 광장(메타버스)을 한 서비스로 묶은 프로젝트입니다. 이름은 <strong>Quest-Map</strong>, Phase 8.5까지 구현하고 테스트 46개를 유지한 상태입니다.</p>
+<p>동네를 걸으면서 깨는 퀘스트(현실 LBS)와, 접속하면 아바타로 돌아다니는 2D 광장(메타버스)을 한 서비스로 묶은 프로젝트입니다. 이름은 <strong>Quest-Map</strong>, Phase 8.6까지 구현을 마쳤고 테스트는 59개 전부 통과합니다(라우트 23개).</p>
 <h2>만든 이유</h2>
 <p>두 요소는 따로 두면 각각 약합니다.</p>
 <ul>
@@ -99,6 +99,11 @@
 <td>Supabase (Postgres + Auth + Storage + RLS)</td>
 <td>퀘스트·호감도·농사·던전 영속성과 인증샷 저장을 한 곳에서</td>
 </tr>
+<tr>
+<td>사운드</td>
+<td>Web Audio API (코드로 합성하는 BGM·SFX)</td>
+<td>음원 파일을 저장소에 두지 않으려고. 저역통과 삼각/사인파 신디사이저로 16비트 RPG 트랙 5곡과 효과음 6종을 실시간 합성</td>
+</tr>
 </tbody>
 </table>
 <p>데이터 흐름은 단방향으로 유지했습니다. <code>GPS → Zustand → 지도/광장</code> 순서로만 흐르고, 역방향은 이벤트로만 돌아옵니다. 이 규칙을 어기면 캔버스 루프와 리액트 렌더가 서로를 다시 깨워서 프레임이 무너집니다.</p>
@@ -106,6 +111,41 @@
 <p>지도 SDK는 결합도가 높고 정책도 바뀝니다. 그래서 지도 의존성을 뷰포트 컴포넌트와 장소 검색 어댑터 안으로만 격리했습니다. 카카오의 운영 정책상 검색 결과를 DB에 영구 저장하지 않고 메모리 캐시로만 쓰는데, 나중에 RPG 성격이 강해져 다른 지도 스택(MapLibre GL + OSM + OSRM)으로 갈아야 할 때 <strong>어댑터 하나만 교체</strong>하면 되도록 해 둔 것입니다.</p>
 <h3>실시간 동기화: 10Hz + 보간</h3>
 <p>광장 채널은 <code>plaza:main-square</code> 하나입니다. 좌표는 <strong>100ms 스로틀(10Hz)</strong> 로 보내고, 받는 쪽은 <code>lerp(current, target, 0.25)</code> 로 보간합니다. 60fps로 좌표를 쏘면 대역폭과 요청 수가 감당이 안 되고, 그렇다고 이벤트마다 순간이동시키면 이동이 끊깁니다. 송신은 성기게, 수신은 부드럽게 — 이 조합이 모바일에서 가장 안정적이었습니다.</p>
+<h2>소리도 코드로: 16비트 픽셀 RPG BGM 다섯 곡</h2>
+<p>음원 파일(MP3)은 한 개도 넣지 않았습니다. 스프라이트를 도트로 절차 생성한 것과 같은 이유입니다. 파일을 넣기 시작하면 에셋 파이프라인, 다운로드 용량, 라이선스 확인이 따라붙습니다. 그래서 소리도 브라우저에서 직접 합성합니다. Web Audio API로 저역통과 필터를 건 삼각파·사인파 오실레이터를 조합하면 16비트 게임기 느낌이 충분히 나옵니다.</p>
+<table>
+<thead>
+<tr>
+<th>트랙</th>
+<th>재생되는 순간</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>광장 — 낮</td>
+<td>마을 광장에 있을 때, 게임 안 시계가 낮일 때</td>
+</tr>
+<tr>
+<td>광장 — 밤</td>
+<td>같은 광장, 밤 시간대</td>
+</tr>
+<tr>
+<td>왕궁</td>
+<td>왕궁 구역에 들어섰을 때</td>
+</tr>
+<tr>
+<td>귀차니즘 숲</td>
+<td>스타듀밸리형 2D 숲 씬</td>
+</tr>
+<tr>
+<td>던전 배틀</td>
+<td>몬스터와 전투에 들어갔을 때</td>
+</tr>
+</tbody>
+</table>
+<p>트랙은 <code>resolveBgmTrack</code> 하나에서 우선순위로 정합니다. <strong>배틀 &gt; 숲 &gt; 왕궁 &gt; 광장(시간대별 낮/밤)</strong> 순이라, 전투에 들어가면 구역 음악을 덮고 배틀이 올라옵니다. 전환은 320ms 크로스페이드로 겹쳐서 바꾸기 때문에 곡이 뚝 끊기지 않습니다. 비가 오는 날씨에는 밴드패스 필터를 건 노이즈를 빗소리 레이어로 한 겹 더 깔아서, 같은 광장이라도 날씨에 따라 들리는 소리가 달라집니다.</p>
+<p>효과음은 6종입니다. 퀘스트 수주·완료, 공격, 코인, 승리 같은 순간에 짧게 얹습니다. 볼륨·음소거·트랙 직접 선택(미리듣기)·효과음 켜고 끄기는 시간창 옆 <code>BgmControlHUD</code>에서 하고, 이 설정은 <code>useAudioStore</code>에 저장해 다시 접속해도 유지됩니다.</p>
+<p>브라우저는 소리를 마음대로 못 냅니다. 그래서 첫 클릭이나 키 입력 때 오디오 컨텍스트를 여는 언락 절차를 두고, 탭이 뒤로 가면(<code>visibilitychange</code>) BGM을 자동으로 멈춥니다. 서버 사이드 렌더링에서는 <code>window</code>가 없으므로 오디오 모듈 전체가 No-Op으로 빠집니다.</p>
 <h2>경제 설계: 현실 퀘스트 우선</h2>
 <table>
 <thead>
@@ -146,14 +186,14 @@
 <p><strong>불변 규칙은 하나입니다. 현실 퀘스트 1회 보상이 게임 내 반복 활동보다 압도적으로 높아야 한다.</strong> 반복 활동이 더 효율적인 순간 유저는 밖으로 나가지 않고, 그러면 이 서비스의 존재 이유가 사라집니다. 대신 반복 활동에도 소소한 보상을 남겨서 "오늘은 나가기 싫다"는 날에도 접속할 이유를 만들었습니다.</p>
 <p>어뷰징은 구조로 막았습니다. 퀘스트 교체는 레벨당 하루 2회 공유 제한, 일일 보상은 상한(3회, 15 G), 완료 판정은 서버에서 좌표와 시간을 다시 검증합니다. 클라이언트가 보낸 "완료" 값을 그대로 믿지 않습니다.</p>
 <h2>개발 방식: 설계서를 단일 진실 공급원으로</h2>
-<p>AI 코딩 에이전트에게 구현을 맡겨서 Phase 1부터 8.5까지 진행했습니다. 이때 대화만으로 밀면 길어질수록 앞의 결정이 흐려집니다. 그래서 설계서 한 장을 두고 세 가지를 계속 누적했습니다.</p>
+<p>AI 코딩 에이전트에게 구현을 맡겨서 Phase 1부터 8.6까지 진행했습니다. 이때 대화만으로 밀면 길어질수록 앞의 결정이 흐려집니다. 그래서 설계서 한 장을 두고 세 가지를 계속 누적했습니다.</p>
 <ul>
 <li><strong>Change Log</strong> — 기획이 바뀐 이유와 영향 범위(기능 ID·Phase·DB)</li>
 <li><strong>Error Log</strong> — 오류마다 ID(<code>E-01</code>…)와 원인·조치·상태</li>
 <li><strong>Prompt Archive</strong> — 실제로 던진 지시문. 나중에 같은 지점에서 다시 막힐 때 그대로 재사용</li>
 </ul>
-<p>각 Phase는 끝날 때마다 테스트를 돌려 통과 수를 유지했습니다(마지막 46/46). 오류 로그에 남은 항목은 "재발 방지 체크리스트"로 승격해서, 같은 실수를 두 번 하지 않는 조건으로 씁니다. 이 방식이 실제로 시간을 아낀 지점은 <strong>디버깅</strong>이었습니다. 증상과 원인이 문서에 남아 있으니, 며칠 뒤에 같은 화면을 다시 열어도 어디부터 볼지 고민하지 않아도 됩니다.</p>
-<h2>막혔던 지점 세 개</h2>
+<p>각 Phase는 끝날 때마다 테스트를 돌려 통과 수를 유지했습니다(마지막 59/59). 오류 로그에 남은 항목은 "재발 방지 체크리스트"로 승격해서, 같은 실수를 두 번 하지 않는 조건으로 씁니다. 이 방식이 실제로 시간을 아낀 지점은 <strong>디버깅</strong>이었습니다. 증상과 원인이 문서에 남아 있으니, 며칠 뒤에 같은 화면을 다시 열어도 어디부터 볼지 고민하지 않아도 됩니다.</p>
+<h2>막혔던 지점 다섯 개</h2>
 <h3>1. 카카오맵 SDK가 15초 타임아웃, 그다음엔 403</h3>
 <p><code>next/script</code>로 SDK를 붙였는데 지도가 뜨지 않고 <code>15s timeout</code>이 떨어졌습니다. 로더를 동적으로 바꾸자 이번엔 <code>403 Forbidden</code>. 원인이 두 개 겹쳐 있었습니다.</p>
 <ul>
@@ -215,16 +255,43 @@
 </code></pre></div>
 
 <p>포인트는 <strong><code>code === 1</code>(권한 거부)만 거부로 분기</strong>하는 것입니다. <code>code 2</code>(위치 사용 불가), <code>code 3</code>(타임아웃)까지 권한 문제로 처리하면, 실내에 있거나 신호가 약할 때 권한을 다시 요구하는 잘못된 흐름이 됩니다. 그 경우는 <code>enableHighAccuracy: false</code>로 재시도하는 게 맞습니다. OS 캐시 문제는 시스템 설정에서 브라우저의 위치 서비스를 껐다 켜면 즉시 풀립니다.</p>
+<h3>4. 이모지 하나가 캔버스 말풍선 정렬을 깨뜨림</h3>
+<p>광장 아바타 머리 위 퀘스트 말풍선 문구가 <code>Lv.2 전신 폼롤러·요가 스트레칭… 🏋️</code>였습니다. 그런데 이 말풍선만 텍스트가 박스 중앙에서 시작해 오른쪽 밖으로 크게 삐져나갔습니다.</p>
+<p>원인은 macOS WebKit(CoreText)의 Canvas 2D였습니다. 문자열에 Variation Selector(<code>\uFE0F</code>)나 ZWJ(<code>\u200D</code>)로 조합된 이모지가 섞여 있으면 폭 계산과 실제 그리기 기준이 어긋나서, <code>textAlign = 'center'</code>가 해야 할 <code>-width/2</code> 이동을 건너뜁니다. 그래서 <code>centerX</code>부터 왼쪽 정렬로 그려집니다. 이모지 한 글자가 들어간 순간 정렬이 깨지는 셈입니다.</p>
+<p>브라우저 버그는 고칠 수 없으니 정렬을 브라우저에 맡기지 않는 쪽으로 바꿨습니다.</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// drawPillOnCanvas — 중앙 정렬을 직접 계산합니다</span>
+<span class="nx">ctx</span><span class="p">.</span><span class="nx">textAlign</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"left"</span><span class="p">;</span>
+<span class="nx">ctx</span><span class="p">.</span><span class="nx">direction</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"ltr"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">ctx</span><span class="p">.</span><span class="nx">measureText</span><span class="p">(</span><span class="nx">text</span><span class="p">);</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">width</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">actualBoundingBoxLeft</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">actualBoundingBoxRight</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">textDrawX</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">boxLeft</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="p">(</span><span class="nx">boxWidth</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">width</span><span class="p">)</span><span class="w"> </span><span class="o">/</span><span class="w"> </span><span class="mf">2</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">m</span><span class="p">.</span><span class="nx">actualBoundingBoxLeft</span><span class="p">;</span>
+
+<span class="nx">ctx</span><span class="p">.</span><span class="nx">save</span><span class="p">();</span>
+<span class="nx">ctx</span><span class="p">.</span><span class="nx">beginPath</span><span class="p">();</span>
+<span class="nx">ctx</span><span class="p">.</span><span class="nx">rect</span><span class="p">(</span><span class="nx">boxLeft</span><span class="p">,</span><span class="w"> </span><span class="nx">boxTop</span><span class="p">,</span><span class="w"> </span><span class="nx">boxWidth</span><span class="p">,</span><span class="w"> </span><span class="nx">boxHeight</span><span class="p">);</span>
+<span class="nx">ctx</span><span class="p">.</span><span class="nx">clip</span><span class="p">();</span><span class="w"> </span><span class="c1">// 계산이 틀려도 말풍선 밖으로 나가지 않게</span>
+<span class="nx">ctx</span><span class="p">.</span><span class="nx">fillText</span><span class="p">(</span><span class="nx">text</span><span class="p">,</span><span class="w"> </span><span class="nx">textDrawX</span><span class="p">,</span><span class="w"> </span><span class="nx">baselineY</span><span class="p">);</span>
+<span class="nx">ctx</span><span class="p">.</span><span class="nx">restore</span><span class="p">();</span>
+</code></pre></div>
+
+<p>같이 넣은 장치는 세 가지입니다. <code>textAlign = 'left'</code>로 고정하고 <code>actualBoundingBox</code>(글리프가 실제로 차지하는 영역)까지 포함해 폭을 재서 좌표를 직접 계산했습니다. 폭을 넘는 문구는 <code>Intl.Segmenter</code>로 그래핌 단위를 지키며 잘라냅니다. <code>Array.from</code>으로 자르면 이모지가 반토막 나는데, Segmenter는 조합 문자를 한 글자로 봅니다. 마지막으로 말풍선 영역에 <code>ctx.clip()</code>을 걸어 두어 박스 밖으로는 절대 나가지 않게 했습니다. 액터마다 <code>save()</code>/<code>restore()</code>로 상태를 격리한 것도 함께 했습니다. 이모지 하나가 다음 캐릭터의 스타일까지 바꾸지 않도록요.</p>
+<h3>5. 같은 자리의 퀘스트 카드가 서로를 가림</h3>
+<p>집(아지트)에 서서 Lv.1 퀘스트와 Lv.2 퀘스트를 동시에 들고 있으면, 현재 GPS에 붙은 Lv.1 카드가 집 좌표에 붙은 Lv.2 카드를 완전히 덮었습니다. 두 카드가 같은 <code>yAnchor: 1.35</code>를 쓰는 독립된 <code>CustomOverlay</code>라서, 지도 SDK는 둘을 같은 픽셀 위치에 그립니다. 캔버스였다면 그리기 순서를 직접 정하겠지만, DOM 오버레이는 순서도 지도 SDK가 쥐고 있습니다.</p>
+<p>그래서 겹침을 "그리는 단계"가 아니라 "배치 단계"에서 풀었습니다. <code>overlayStacking.ts</code>를 따로 두고, 오버레이의 뷰포트 투영 픽셀 크기(165×48px)와 좌표 간 거리(95m)로 충돌을 판정합니다. 충돌로 묶인 클러스터는 <code>flex-direction: column-reverse</code>로 세로로 쌓습니다. 아래 카드가 현재 위치에 붙고, 위로 갈수록 멀리 있는 퀘스트가 됩니다. 카카오맵과 시뮬레이터 양쪽에서 겹침 0건을 확인했습니다.</p>
+<p>여기서 배운 건, 지도 위 UI에는 "겹치면 알아서 처리되겠지"가 통하지 않는다는 점입니다. 좌표가 같아도 퀘스트는 여러 개일 수 있으니, 겹침은 데이터 단계에서 미리 계산해 두는 게 맞았습니다.</p>
 <h3>그 밖에 짧게</h3>
 <ul>
+<li>Supabase 소셜 로그인은 <code>flowType: 'pkce'</code>와 <code>detectSessionInUrl: false</code>를 명시해야 합니다. 기본 implicit 방식은 <code>/auth/callback</code> 라우트 핸들러에서 해시가 유실될 수 있고, React StrictMode에서는 <code>?code=</code> 교환 콜백이 두 번 돌아 두 번째가 실패합니다. 교환 전에 처리 여부를 <code>ref</code>로 막고, 대시보드의 <code>Allow manual linking</code>과 각 Provider 활성화까지 같이 확인해야 "계정 연동이 비활성화되어 있습니다" 오류가 사라집니다.</li>
 <li>Supabase URL에 <code>/rest/v1</code>이나 끝 슬래시가 붙으면 <code>PGRST125 (Invalid path specified in request URL)</code>가 납니다. <code>https://&lt;ref&gt;.supabase.co</code> 형태만 씁니다.</li>
 <li>마이그레이션 SQL을 저장소에만 추가하고 원격 SQL Editor에서 실행하지 않으면, 컬럼이 없는 상태로 앱이 돌아 <code>profiles.gold</code> 같은 오류가 납니다. 스키마 변경은 "파일 추가 + 원격 실행"을 한 세트로 봐야 합니다.</li>
 </ul>
 <h2>정리</h2>
-<p>이 프로젝트에서 남은 판단 두 개입니다.</p>
+<p>이 프로젝트에서 남은 판단 세 개입니다.</p>
 <ul>
 <li><strong>경계를 먼저 그으면 교체가 쉬워집니다.</strong> 지도 SDK를 어댑터에 가둔 덕분에, 정책이나 과금이 바뀌어도 앱 전체를 손대지 않아도 됩니다.</li>
 <li><strong>오류를 기록하는 비용이 디버깅 비용보다 쌉니다.</strong> 증상·원인·조치를 ID로 남기는 습관이, 같은 문제를 두 번째 만났을 때 가장 빠른 길이었습니다.</li>
+<li><strong>플랫폼 버그는 재현 조건을 좁히면 피해 갈 수 있습니다.</strong> 이모지 정렬 문제도 "특정 문자 조합에서만, 특정 브라우저에서만" 난다는 것까지 좁히고 나니 표준 API 조합으로 우회로가 보였습니다.</li>
 </ul>
 <p>남은 작업은 Phase 9(지도 영토 개척, 주간 보스)와 실제 배포 환경에서의 지도 정책 확인입니다.</p>
     </div>

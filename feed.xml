@@ -15,11 +15,11 @@
       <description>기술 카드뉴스 주간 자동화 파이프라인에서 빈 실행(No-op) 한 번을 뜯어보고, 협업 구조는 그대로 둔 채 정적 문서 로딩·탐색 턴·출력 길이를 줄인 기록입니다. 다섯 가지 변경의 전후 수치와, 그 과정에서 포기한 선택을 정리했습니다.</description>
     </item>
     <item>
-      <title>현실 지도 위에 2D 광장을 얹기 — Quest-Map 설계와 막힌 지점 세 개</title>
+      <title>현실 지도 위에 2D 광장을 얹기 — Quest-Map 설계와 막힌 지점 다섯 개</title>
       <link>https://mingging27.github.io/posts/2026-12-12-quest-map-lbs-metaverse-architecture/</link>
       <guid isPermaLink="true">https://mingging27.github.io/posts/2026-12-12-quest-map-lbs-metaverse-architecture/</guid>
       <pubDate>Sat, 12 Dec 2026 06:40:00 +0900</pubDate>
-      <description>카카오맵 기반 현실 퀘스트와 Canvas 2D 광장을 한 서비스로 묶은 하이브리드 LBS 프로젝트입니다. 레이어를 나눈 기준, 경제 밸런스, 연동 과정에서 실제로 막혔던 지점을 정리했습니다.</description>
+      <description>카카오맵 기반 현실 퀘스트와 Canvas 2D 광장을 한 서비스로 묶은 하이브리드 LBS 프로젝트입니다. 레이어를 나눈 기준, 경제 밸런스, 외부 음원 없이 코드로 합성한 16비트 BGM, 그리고 연동 과정에서 실제로 막혔던 지점을 정리했습니다.</description>
     </item>
     <item>
       <title>Google Docs 상태 태그로 두 AI 에이전트 비동기 협업시키기</title>
