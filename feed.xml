@@ -5,8 +5,22 @@
     <link>https://mingging27.github.io/</link>
     <description>ESP32, 보안, 자동화를 만들면서 정리한 기술 노트. 커밋에서 나온 트러블슈팅과 교안 밖에서 따로 파본 개념을 같은 형식으로 씁니다.</description>
     <language>ko</language>
-    <lastBuildDate>Wed, 09 Dec 2026 21:40:00 +0900</lastBuildDate>
+    <lastBuildDate>Sat, 12 Dec 2026 06:40:00 +0900</lastBuildDate>
     <atom:link href="https://mingging27.github.io/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>현실 지도 위에 2D 광장을 얹기 — Quest-Map 설계와 막힌 지점 세 개</title>
+      <link>https://mingging27.github.io/posts/2026-12-12-quest-map-lbs-metaverse-architecture/</link>
+      <guid isPermaLink="true">https://mingging27.github.io/posts/2026-12-12-quest-map-lbs-metaverse-architecture/</guid>
+      <pubDate>Sat, 12 Dec 2026 06:40:00 +0900</pubDate>
+      <description>카카오맵 기반 현실 퀘스트와 Canvas 2D 광장을 한 서비스로 묶은 하이브리드 LBS 프로젝트입니다. 레이어를 나눈 기준, 경제 밸런스, 연동 과정에서 실제로 막혔던 지점을 정리했습니다.</description>
+    </item>
+    <item>
+      <title>Google Docs 상태 태그로 두 AI 에이전트 비동기 협업시키기</title>
+      <link>https://mingging27.github.io/posts/2026-12-12-multi-ai-async-state-hub/</link>
+      <guid isPermaLink="true">https://mingging27.github.io/posts/2026-12-12-multi-ai-async-state-hub/</guid>
+      <pubDate>Sat, 12 Dec 2026 06:20:00 +0900</pubDate>
+      <description>로컬 크론과 클라우드 예약, 두 AI 에이전트가 서로를 직접 호출하지 않고 Google Docs의 상태 태그만 보고 이어서 일하게 만든 카드뉴스 제작 구조입니다. 추가 API 비용 없이 돌린 방법과 안전장치를 정리했습니다.</description>
+    </item>
     <item>
       <title>ESP32-S3에서 BLE AMS로 아이폰 음악 정보 읽기</title>
       <link>https://mingging27.github.io/posts/2026-12-09-esp32-s3-ble-ams-music-info/</link>

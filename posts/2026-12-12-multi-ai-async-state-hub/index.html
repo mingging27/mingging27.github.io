@@ -1,0 +1,200 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Google Docs 상태 태그로 두 AI 에이전트 비동기 협업시키기 · mingging27.log</title>
+<meta name="description" content="로컬 크론과 클라우드 예약, 두 AI 에이전트가 서로를 직접 호출하지 않고 Google Docs의 상태 태그만 보고 이어서 일하게 만든 카드뉴스 제작 구조입니다. 추가 API 비용 없이 돌린 방법과 안전장치를 정리했습니다.">
+<meta name="author" content="mingging27">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101112" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="Google Docs 상태 태그로 두 AI 에이전트 비동기 협업시키기 · mingging27.log">
+<meta property="og:description" content="로컬 크론과 클라우드 예약, 두 AI 에이전트가 서로를 직접 호출하지 않고 Google Docs의 상태 태그만 보고 이어서 일하게 만든 카드뉴스 제작 구조입니다. 추가 API 비용 없이 돌린 방법과 안전장치를 정리했습니다.">
+<meta property="og:url" content="https://mingging27.github.io/posts/2026-12-12-multi-ai-async-state-hub/">
+<meta property="og:site_name" content="mingging27.log">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://mingging27.github.io/posts/2026-12-12-multi-ai-async-state-hub/">
+<link rel="alternate" type="application/rss+xml" title="mingging27.log" href="../../feed.xml">
+<link rel="stylesheet" href="../../static/style.css">
+<link rel="stylesheet" href="../../static/code.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f6f5c'/%3E%3Cpath d='M9 22V10h3.2l3.8 7 3.8-7H23v12h-2.6v-7.6L17 21h-2l-3.4-6.6V22z' fill='%23fff'/%3E%3C/svg%3E">
+<script>
+(function () {
+  try {
+    var saved = localStorage.getItem("theme");
+    var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = saved || (dark ? "dark" : "light");
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../../">mingging27.log</a>
+    <nav class="nav">
+      <a href="../../">글</a>
+      <a href="../../tags/">태그</a>
+      <a href="../../feed.xml">RSS</a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="테마 바꾸기"></button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <article class="post">
+    <a class="back" href="../../">← 글 목록</a>
+    <header class="post-header">
+      <h1>Google Docs 상태 태그로 두 AI 에이전트 비동기 협업시키기</h1>
+      <div class="post-meta"><time datetime="2026-12-12T06:20:00+09:00">2026. 12. 12.</time><span>6분</span></div>
+      <div class="tags"><a class="pill" href="../../tags/%EC%9E%90%EB%8F%99%ED%99%94/">#자동화</a><a class="pill" href="../../tags/AI%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8/">#AI에이전트</a><a class="pill" href="../../tags/%EC%95%84%ED%82%A4%ED%85%8D%EC%B2%98/">#아키텍처</a></div>
+    </header>
+    <div class="prose">
+<p>기술 카드뉴스를 주 3회 발행하는 일을 자동화했습니다. 처음에는 에이전트 하나에 기획·집필·검수·이미지 생성을 모두 맡겼는데, 며칠 돌려 보니 구조를 나누는 게 낫겠다는 결론이 났습니다.</p>
+<h2>만든 이유</h2>
+<p>단일 에이전트로 돌릴 때 걸린 지점은 세 가지였습니다.</p>
+<ul>
+<li><strong>실패가 전파됩니다.</strong> 한 세션 안에서 기획 → 집필 → 검수 → 이미지 생성이 이어지면, 앞 단계의 실수가 뒤 단계에서 발견되지 않고 그대로 렌더링까지 갑니다. 중간에 멈추면 처음부터 다시 돌려야 합니다.</li>
+<li><strong>교차 검증이 안 됩니다.</strong> 집필한 모델이 자기 글을 검수하면 문체와 논리 오류를 같이 못 봅니다.</li>
+<li><strong>비용과 시간이 한 곳에 몰립니다.</strong> 이미지 생성이 가장 무겁고 되돌리기 어려운 단계인데, 원고가 흔들리는 동안 여러 번 호출됩니다.</li>
+</ul>
+<p>그래서 역할을 둘로 나눴습니다. 로컬 PC에서 도는 크론이 <strong>주제 발굴과 검수</strong>를, 클라우드 예약 실행이 <strong>선별·집필·렌더링·게시</strong>를 맡습니다. 두 에이전트는 서로의 API를 호출하지 않습니다. 중간 상태를 담는 문서 하나만 같이 봅니다.</p>
+<p>비용은 추가되지 않았습니다. 두 실행 모두 이미 쓰고 있는 구독의 사용량 안에서 돌아가고, 따로 과금되는 API 호출이 없습니다. 로컬 쪽은 PC가 켜져 있는 시간에만 돌고, 클라우드 쪽은 예약 실행 슬롯을 씁니다.</p>
+<h2>전체 구조</h2>
+<p><img alt="기술 카드뉴스 자동화 아키텍처 — 로컬 크론(Gemini) × 클라우드 예약(Claude) × Google Docs 공용 보드" src="/static/images/multi-ai-async-architecture.jpg" /></p>
+<table>
+<thead>
+<tr>
+<th>구성 요소</th>
+<th>위치</th>
+<th>역할</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>로컬 크론 (Gemini)</td>
+<td>개인 PC, 화·수·월 오전</td>
+<td>주제 후보 발굴, 표현·톤·출처 1차 검증, 게시 직전 최종 확인</td>
+</tr>
+<tr>
+<td>공용 보드</td>
+<td>Google Docs 3개 문서</td>
+<td>주제 협의 / 교차 검증 / 월간 회고. 모든 상태가 여기에만 존재</td>
+</tr>
+<tr>
+<td>클라우드 예약 (Claude)</td>
+<td>클라우드 실행 환경</td>
+<td>후보 3편 선별, 원고 작성, 피드백 반영, 이미지 렌더링, 게시</td>
+</tr>
+<tr>
+<td>출력 채널</td>
+<td>인스타그램</td>
+<td>승인된 편만 예약 발행 (화·목·일)</td>
+</tr>
+</tbody>
+</table>
+<p>핵심은 <strong>공용 보드를 메시지 버스로 쓰는 것</strong>입니다. 에이전트끼리 직접 통신하면 한쪽이 꺼져 있을 때 큐가 막히거나, 재시도할 때 같은 요청이 두 번 처리됩니다. 문서는 항목마다 현재 상태가 한 줄로 남아 있으니, 다시 켜서 읽기만 하면 이어서 할 수 있습니다. 항목 수가 수십 개 수준이고, 결국 사람이 읽고 승인해야 하는 산출물이라 별도 DB나 큐를 두지 않았습니다.</p>
+<h2>8단계 상태 태그 흐름</h2>
+<p>항목마다 상태 태그를 하나만 붙이고, 각 에이전트는 <strong>자기 차례의 태그가 붙은 항목만</strong> 집어 갑니다.</p>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>시각 (KST)</th>
+<th>실행</th>
+<th>태그</th>
+<th>하는 일</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>화 10:00</td>
+<td>로컬</td>
+<td><code>[주제제안]</code></td>
+<td>1차 출처 기반 주제 후보 6~8개 제안</td>
+</tr>
+<tr>
+<td>2</td>
+<td>화 13:46</td>
+<td>클라우드</td>
+<td><code>[주제협의중]</code></td>
+<td>독자 흥미 기준 3편 선별, 첫 장 구성 개요</td>
+</tr>
+<tr>
+<td>3</td>
+<td>수 10:00</td>
+<td>로컬</td>
+<td><code>[주제승인]</code></td>
+<td>과장·상업성·근거 확인 후 승인</td>
+</tr>
+<tr>
+<td>4</td>
+<td>수 13:46</td>
+<td>클라우드</td>
+<td><code>[초안완료]</code></td>
+<td>본문 원고 작성 (아직 렌더링 없음)</td>
+</tr>
+<tr>
+<td>5</td>
+<td>수 16:00</td>
+<td>로컬</td>
+<td><code>[1차검수완료]</code></td>
+<td>표현·톤·수치·출처 1차 검증</td>
+</tr>
+<tr>
+<td>6</td>
+<td>금 13:46</td>
+<td>클라우드</td>
+<td><code>[수정완료]</code></td>
+<td>지적 사항 반영 + 비상용 카드 보충</td>
+</tr>
+<tr>
+<td>7</td>
+<td>금 16:00</td>
+<td>로컬</td>
+<td><code>[PASS]</code></td>
+<td>2차 재검수. 통과한 편만 다음 단계로</td>
+</tr>
+<tr>
+<td>8</td>
+<td>월 10:00 → 13:46</td>
+<td>로컬 → 클라우드</td>
+<td><code>[최종승인]</code></td>
+<td>최종 확인 → 승인된 원고만 이미지 렌더링</td>
+</tr>
+</tbody>
+</table>
+<p>규칙은 세 가지입니다.</p>
+<ol>
+<li><strong>태그가 곧 입력입니다.</strong> 각 실행은 시작할 때 보드에서 자기 태그가 달린 항목만 읽고, 끝나면 태그를 다음 단계로 바꿉니다. "무엇을 할지"를 프롬프트에 적어 두지 않아도 됩니다.</li>
+<li><strong>간격은 2~3시간.</strong> 앞 단계가 끝나기 전에 다음 실행이 시작되면 같은 문단을 두 번 고칩니다. 한 단계 소요 시간보다 간격을 넉넉히 두는 것으로 충돌을 없앴습니다.</li>
+<li><strong>사람은 주 1회.</strong> 운영자가 개입하는 지점은 월요일 밤부터 화요일 아침 사이의 최종 승인 한 번입니다. 나머지 7단계는 태그가 넘어가면 자동으로 진행됩니다.</li>
+</ol>
+<h2>설계에서 신경 쓴 안전장치</h2>
+<p><strong>PASS 게이트 기반 렌더링.</strong> 이미지 생성은 가장 비싸고 되돌리기 어려운 단계입니다. 1·2차 교차 검증을 통과해 <code>[PASS]</code>가 붙은 원고만 렌더링하도록 막았습니다. 검수 전에 이미지를 만들면 문구를 고칠 때마다 카드 전체를 다시 뽑아야 해서, 그 낭비를 구조적으로 없앤 셈입니다.</p>
+<p><strong>느슨한 결합과 폴백.</strong> 두 에이전트는 상대의 존재를 모릅니다. 로컬 PC가 꺼져 있거나 크론이 실패하면 클라우드 쪽은 자기 차례에 보드를 다시 읽고, 검수 태그가 없으면 <strong>단독 검수 모드로 한 번 더 확인한 뒤</strong> 진행합니다. 전 구간이 멈추는 대신 품질 기준이 조금 느슨해지는 쪽을 택했습니다.</p>
+<p><strong>태그는 일한 쪽이 자기 차례에만 옮깁니다.</strong> 두 프로세스가 같은 문서를 동시에 고치면 서로의 수정을 덮어씁니다. 그래서 문서 전체를 저장하지 않고, 자기 차례에 해당하는 문단만 갱신하고 태그를 마지막 줄에 씁니다. 덕분에 한쪽이 중간에 죽어도 문서가 반쯤 깨진 상태로 남지 않습니다.</p>
+<h2>운영해 보니</h2>
+<p>가장 자주 난 실패는 모델 성능이 아니라 <strong>"산출물은 비었는데 태그만 넘어간"</strong> 경우였습니다. 그래서 태그를 옮기기 전에 산출물 존재를 확인하는 조건(문단 수, 링크 유무)을 넣었습니다. 이걸 넣고 나서 수동 복구가 거의 사라졌습니다.</p>
+<p>재시도는 같은 태그에서 다시 실행하면 됩니다. 각 단계를 멱등하게 만들어서, 실패한 단계만 되돌리면 되고 전체를 처음부터 다시 돌릴 일이 없습니다.</p>
+<h2>정리</h2>
+<p>비동기로 나눈 구조에서 얻은 건 네 가지입니다. 실패 격리, 교차 검증, 비용 분산, 그리고 사람이 볼 지점을 한 곳으로 모으는 것. 대신 "지금 어디까지 왔는가"를 표현할 상태가 필요합니다.</p>
+<p>문서 하나로 충분했던 이유는 항목이 수십 개 수준이고 사람이 눈으로 읽고 승인해야 했기 때문입니다. 항목이 수백 개로 늘거나 여러 사람이 동시에 다뤄야 한다면, 그때는 문서가 아니라 큐와 DB로 옮기는 게 맞습니다.</p>
+    </div>
+    
+    <p class="ai-note">커밋 기록과 메모를 바탕으로 자동으로 정리한 글입니다. 서술이 실제와 다를 수 있습니다.</p>
+    <nav class="post-nav"><a class="nav-next" href="../../posts/2026-12-12-quest-map-lbs-metaverse-architecture/"><span>최근 글</span>현실 지도 위에 2D 광장을 얹기 — Quest-Map 설계와 막힌 지점 세 개</a><a class="nav-prev" href="../../posts/2026-12-09-esp32-s3-ble-ams-music-info/"><span>이전 글</span>ESP32-S3에서 BLE AMS로 아이폰 음악 정보 읽기</a></nav>
+  </article>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>mingging27 · <a href="../../feed.xml">RSS</a> · <a href="https://github.com/mingging27">GitHub</a></p>
+    <p class="muted">GitHub Pages 와 Actions 로 돌아갑니다. 광고·추적 스크립트 없음.</p>
+  </div>
+</footer>
+<script src="../../static/app.js" defer></script>
+</body>
+</html>
