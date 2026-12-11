@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>에이전트가 할 일 없이 깨어날 때 — 구조를 바꾸지 않고 토큰 낭비 줄이기 · mingging27.log</title>
+<meta name="description" content="기술 카드뉴스 주간 자동화 파이프라인에서 빈 실행(No-op) 한 번을 뜯어보고, 협업 구조는 그대로 둔 채 정적 문서 로딩·탐색 턴·출력 길이를 줄인 기록입니다. 다섯 가지 변경의 전후 수치와, 그 과정에서 포기한 선택을 정리했습니다.">
+<meta name="author" content="mingging27">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101112" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="에이전트가 할 일 없이 깨어날 때 — 구조를 바꾸지 않고 토큰 낭비 줄이기 · mingging27.log">
+<meta property="og:description" content="기술 카드뉴스 주간 자동화 파이프라인에서 빈 실행(No-op) 한 번을 뜯어보고, 협업 구조는 그대로 둔 채 정적 문서 로딩·탐색 턴·출력 길이를 줄인 기록입니다. 다섯 가지 변경의 전후 수치와, 그 과정에서 포기한 선택을 정리했습니다.">
+<meta property="og:url" content="https://mingging27.github.io/posts/2026-12-12-multi-agent-token-optimization/">
+<meta property="og:site_name" content="mingging27.log">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://mingging27.github.io/posts/2026-12-12-multi-agent-token-optimization/">
+<link rel="alternate" type="application/rss+xml" title="mingging27.log" href="../../feed.xml">
+<link rel="stylesheet" href="../../static/style.css">
+<link rel="stylesheet" href="../../static/code.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f6f5c'/%3E%3Cpath d='M9 22V10h3.2l3.8 7 3.8-7H23v12h-2.6v-7.6L17 21h-2l-3.4-6.6V22z' fill='%23fff'/%3E%3C/svg%3E">
+<script>
+(function () {
+  try {
+    var saved = localStorage.getItem("theme");
+    var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = saved || (dark ? "dark" : "light");
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../../">mingging27.log</a>
+    <nav class="nav">
+      <a href="../../">글</a>
+      <a href="../../tags/">태그</a>
+      <a href="../../feed.xml">RSS</a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="테마 바꾸기"></button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <article class="post">
+    <a class="back" href="../../">← 글 목록</a>
+    <header class="post-header">
+      <h1>에이전트가 할 일 없이 깨어날 때 — 구조를 바꾸지 않고 토큰 낭비 줄이기</h1>
+      <div class="post-meta"><time datetime="2026-12-12T07:10:00+09:00">2026. 12. 12.</time><span>9분</span></div>
+      <div class="tags"><a class="pill" href="../../tags/%EC%9E%90%EB%8F%99%ED%99%94/">#자동화</a><a class="pill" href="../../tags/AI%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8/">#AI에이전트</a><a class="pill" href="../../tags/%EC%B5%9C%EC%A0%81%ED%99%94/">#최적화</a></div>
+    </header>
+    <div class="prose">
+<p>기술 카드뉴스를 주 3회 발행하는 파이프라인은 두 AI 에이전트가 상태 태그를 주고받으며 이어서 일하는 구조입니다. 구조 자체는 <a href="/posts/2026-12-12-multi-ai-async-state-hub/">앞선 글</a>에서 정리했습니다. 이번 글은 그 구조를 유지한 채, 같은 일을 하면서 덜 쓰게 만든 과정입니다.</p>
+<h2>출발점: 하는 일이 없는 실행도 값을 낸다</h2>
+<p>파이프라인을 작은 단위로 쪼개 두면 실패가 격리되고, 사람이 봐야 할 지점이 한 곳으로 모입니다. 대신 부작용이 하나 따라왔습니다. 검수할 원고가 없는 날에도, 확인할 항목이 하나도 없는 실행에도 에이전트는 정해진 시각에 깨어나 문서를 읽고 "대상 없음"을 확인한 뒤 종료합니다. 한 일은 0인데 비용은 0이 아닙니다. 이런 실행이 하루 두어 번씩 쌓이면 실제 작업이 거의 없는 주에도 사용량이 일정하게 나갑니다.</p>
+<p>제약은 하나로 정했습니다. 상태 태그 기반 협업 구조는 건드리지 않습니다. 이미 돌고 있고, 실패했을 때 사람이 개입하는 지점도 그 구조에 맞춰져 있습니다. 바꿀 것은 구조가 아니라 <strong>실행 하나가 들고 가는 컨텍스트와 턴 수</strong>입니다.</p>
+<h2>실측: No-op 한 번을 뜯어보니</h2>
+<p>추측 대신 근거를 잡기로 했습니다. 검수 대상이 0건이라 아무것도 고치지 않고 끝난 실행 하나를 골라, 단계별로 무엇을 읽고 무엇을 했는지 따라갔습니다. 원인은 네 가지였고 방향이 같았습니다.</p>
+<ol>
+<li><strong>선(先) 정적 문서 로딩.</strong> 문서를 열어보기도 전에 시스템 프롬프트(5.4KB), 제작 원칙 문서(15.8KB), 문서 조작 스킬 설명(604줄, 약 25KB)을 합쳐 <strong>약 46KB를 매 실행 먼저 읽었습니다.</strong> 할 일이 있는지 확인하기 전에 지침부터 전부 읽은 셈입니다.</li>
+<li><strong>규칙 3중 중복과 비관련 섹션.</strong> 같은 규칙이 예약 프롬프트, 시스템 프롬프트, 제작 원칙 세 곳에 나뉘어 있었습니다. 텍스트 표현만 검수하는 작업인데 디자인 규칙, 이미지 템플릿, 촬영 스토리보드 규칙까지 매번 같이 읽혔습니다.</li>
+<li><strong>매 실행마다 2~3턴의 탐색.</strong> 인증 상태 조회, 열린 탭 목록, 공유 문서 주소 조회가 본 작업 앞에 붙어 있었습니다. 사람이 하면 한 번 보고 마는 확인이지만, 에이전트에게는 그 확인 하나가 턴 하나입니다.</li>
+<li><strong>통과 항목까지 남기는 장문 기록.</strong> 고칠 것이 없다는 사실을 문서에 길게 적으면 출력 토큰이 늘고, 다음 차례 에이전트가 그 기록을 다시 입력으로 읽습니다. 지난주 원고를 지우지 않고 아래에 덧붙이면 입력 토큰이 매주 선형으로 늘어납니다.</li>
+</ol>
+<p>여기서 비용 구조가 하나 정리됐습니다. 에이전트 비용은 모델 단가보다 <strong>매 턴 누적 입력 토큰 × 도구 호출 턴 수 + 출력 토큰(단가 3~5배)</strong> 쪽에서 터집니다. 정적 문서 46KB는 한 번의 입력이지만, 탐색 턴이 하나 늘면 그 46KB가 실린 입력이 한 번 더 나갑니다. 그래서 읽는 양과 턴 수를 따로 줄이면 반쪽이고, 둘을 같이 줄여야 숫자가 줄었습니다.</p>
+<h2>구조는 그대로, 다섯 가지만</h2>
+<table>
+<thead>
+<tr>
+<th>#</th>
+<th>바꾼 것</th>
+<th>Before</th>
+<th>After</th>
+<th>효과</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>1</td>
+<td>Gate-first 조기 종료</td>
+<td>규칙 문서 3개를 먼저 읽고 문서 확인</td>
+<td><strong>상태 태그를 먼저 확인</strong> → 대상 없으면 0파일·1턴 종료</td>
+<td>No-op에서 정적 문서 약 46KB 100% 절감</td>
+</tr>
+<tr>
+<td>2</td>
+<td>스킬 문서 상시 로딩 제거</td>
+<td>매 실행마다 604줄 스킬 문서 통독</td>
+<td>실제 쓰는 명령 2~3줄만 고정, <strong>오류가 났을 때만</strong> 문서 참조</td>
+<td>실행당 수천~1만 토큰 절감</td>
+</tr>
+<tr>
+<td>3</td>
+<td>규칙 통합·압축</td>
+<td>135줄 규칙 + 세 곳 중복</td>
+<td>35줄 경량 체크리스트(약 2.5KB) 한 곳</td>
+<td>활성 실행 정적 컨텍스트 약 95% 절감</td>
+</tr>
+<tr>
+<td>4</td>
+<td>문서 경량화와 주간 리셋</td>
+<td>전체 문서·댓글 조회, 이전 주 원고 누적</td>
+<td><code>--comments=false</code> + 주 1회 항목 교체·비우기</td>
+<td>문서 크기에 상한이 생김</td>
+</tr>
+<tr>
+<td>5</td>
+<td>차분(Diff) 기록 + 1줄 로그</td>
+<td>계정·탭·주소 매번 조회, 통과 항목까지 상세 기록</td>
+<td>단일 탭·인증 완료를 전제로 고정(탐색 0턴), <strong>수정 필요 항목만</strong> 기록, 보고는 1줄</td>
+<td>턴 2~3회 감소 + 출력과 다음 턴 입력 동시 절감</td>
+</tr>
+</tbody>
+</table>
+<h3>1. Gate-first — 순서만 바꿨다</h3>
+<p>가장 효과가 큰 변경인데 새로 만든 것은 없습니다. 규칙도, 판정 기준도 그대로 두고 <strong>읽는 순서만</strong> 바꿨습니다. 원래는 "규칙을 다 읽고 → 문서를 열어 대상 확인"이었는데, 이걸 "상태 태그 한 줄 확인 → 대상이 없으면 즉시 종료"로 뒤집었습니다. 게이트를 통과하지 못하면 어떤 문서도 읽지 않습니다.</p>
+<p>줄어든 양이 46KB인데, 이건 실행 전체가 1턴으로 끝나기 때문이지 문서를 조금 덜 읽어서가 아닙니다. 빈 실행이 많은 크론형 에이전트에서는 이 한 가지가 다른 어떤 최적화보다 남는 장사였습니다.</p>
+<h3>2. 스킬 문서는 오류가 났을 때만</h3>
+<p>문서 조작 스킬 설명 604줄을 매번 읽는 대신, 실제로 쓰는 명령 두세 줄을 프롬프트에 고정했습니다. 문서는 지우지 않고 참조용으로 남겼습니다. 위험은 분명합니다. 고정해 둔 명령과 실제 도구가 어긋나면 그때부터 실행이 조용히 실패합니다. 그래서 <strong>명령이 실패하면 그때 문서를 읽고, 바뀐 인터페이스는 고정 줄에 반영</strong>하는 순서로 정했습니다. 평소에는 2~3줄, 문제가 생겼을 때만 604줄입니다.</p>
+<h3>3. 규칙은 한 곳에, 남길 것만</h3>
+<p>세 곳에 흩어진 규칙을 한 문서로 모으고 135줄에서 35줄로 줄였습니다. 삭제 기준은 하나였습니다. <strong>"이 문장이 없으면 결과가 달라지는가."</strong> 문체 취향, 있으면 좋은 항목, 다른 단계에서만 쓰는 규칙은 뺐고, 실제로 빠뜨려서 문제가 됐던 항목만 남겼습니다.</p>
+<p>핵심은 문서 수를 줄인 게 아니라 규칙이 사는 곳을 하나로 만든 것입니다. 같은 규칙이 세 곳에 있으면 한 곳만 고쳐도 나머지 두 곳이 옛 규칙대로 실행을 이끕니다. 압축은 그 뒤에 따라온 결과였습니다.</p>
+<h3>4. 문서 경량화와 주간 리셋 — 여기서 한 번 접었습니다</h3>
+<p>문서를 읽을 때 댓글까지 가져오지 않도록 옵션을 바꾸고, 지난주 원고는 지우고 이번 주 원고로 교체하도록 주간 리셋을 넣었습니다.</p>
+<p>처음에는 더 영리한 방법을 먼저 검토했습니다. 담당 섹션만 잘라 읽도록 출력을 파이프로 넘기는 한 줄이었습니다. 그런데 무인 실행 환경은 명령을 <strong>허용된 프리픽스로 매칭</strong>해서 통과시키기 때문에, 파이프가 붙는 순간 그 명령은 허용 목록에 없는 명령이 되어 차단될 위험이 있었습니다. 밤에 아무도 보지 않는 실행에서 차단은 곧 실패입니다.</p>
+<p>그래서 기교를 버리고 <strong>이미 허용된 명령을 그대로 쓰면서 데이터 자체를 작게 유지하는 쪽</strong>을 택했습니다. 화려하지 않지만, 무인 환경에서는 영리한 한 줄보다 차단되지 않는 명령이 오래 갑니다.</p>
+<h3>5. 차분만 남기고, 로그는 한 줄</h3>
+<p>기록 방식을 바꿨습니다. 수정이 필요한 항목만 차분 형태로 적고, 통과한 항목은 "12건 통과"처럼 한 줄로 끝냅니다. 보고도 운영자가 실제로 보는 채널 한 곳에만 남깁니다. 세 채널에 같은 내용을 쓰면 출력이 세 배가 되고, 그중 두 개는 아무도 읽지 않습니다.</p>
+<p>규칙도 작업별로 쪼갰습니다. 디자인 규칙은 이미지 렌더링 단계에서만, 텍스트 검수는 표현·출처 규칙만, 게시 작업은 운영 보드에서 승인 완료이면서 오늘 게시 예정인 항목 한 건만 봅니다. "언제나 적용되는 규칙"을 줄이는 것만큼 "지금 단계에 필요 없는 규칙"을 빼는 것이 컸습니다.</p>
+<p>덤으로 단계 하나를 없앴습니다. 게시 직전에 주말 동안 바뀐 내용이 없는지 다시 확인하는 정기 실행이 있었는데, 금요일에 통과한 원고를 이틀 뒤에 한 번 더 보는 일이라 실제로 잡아낸 것이 거의 없었습니다. 그 실행을 껐습니다. 프롬프트를 세 번 고치는 것보다 단계 하나를 없애는 쪽이 컸습니다.</p>
+<h2>문서가 비대해지는 딜레마</h2>
+<p>줄이다 보면 반대편 문제가 옵니다. 대화가 길어질수록 토큰이 늘어나니 결정 사항을 영구 문서에 계속 적어 두고 싶어집니다. 그런데 그렇게 덧붙이면 문서가 비대해져서, 다음 실행이 또 그 큰 문서를 읽습니다. 줄이려던 것이 다른 곳에서 다시 늘어나는 셈입니다.</p>
+<p>정리한 원칙은 <strong>정보 수명을 두 갈래로 나누는 것</strong>입니다.</p>
+<ul>
+<li><strong>영구 규칙</strong> — 앞으로도 계속 지킬 것. 문서에 <strong>덧붙이지 않고 옛 줄을 지워 교체</strong>합니다. 월 1회 문서를 훑어 40줄 수준으로 다시 압축합니다.</li>
+<li><strong>일회성 맥락</strong> — 이번 편, 이번 작업이 끝나면 사라질 것. 영구 문서에 적지 않습니다. 대화가 길어졌을 때만 3~5줄 핸드오프 요약을 뽑아 새 대화로 넘기고, 작업이 끝나면 함께 버립니다.</li>
+</ul>
+<p>예약 실행은 매번 새 대화로 시작하니 누적이 없지만, 사람이 직접 쓰는 대화창은 매 턴 전체 히스토리가 다시 전송됩니다. 그래서 기본은 1편에 대화방 하나, 체감상 길어질 때만 새 방을 여는 정도로 두었습니다.</p>
+<h2>정리</h2>
+<p>이번에 확인한 것을 순서대로 적으면 이렇습니다.</p>
+<ol>
+<li>크론으로 도는 에이전트에서 가장 값싼 최적화는 <strong>Gate-first</strong>입니다. 판정 기준은 그대로 두고 읽는 순서만 바꾸면 됩니다.</li>
+<li>무인 실행 환경에서는 셸 파이프 같은 기교보다 <strong>허용된 명령 + 주기적 데이터 리셋</strong>이 안정성과 효율을 같이 잡습니다.</li>
+<li>멀티 에이전트에서 <strong>차분 기록</strong>은 앞단의 출력 토큰과 뒷단의 입력 토큰을 동시에 줄입니다.</li>
+<li>컨텍스트는 양이 아니라 <strong>수명</strong>으로 관리합니다. 영구 규칙은 교체, 일회성 맥락은 폐기.</li>
+<li>측정 없이 줄이면 엉뚱한 곳을 줄입니다. 아무 일도 하지 않은 실행 하나를 로그로 뜯어보는 것이 첫 단계였습니다.</li>
+</ol>
+<p>남은 것도 적어 둡니다. 여기 수치는 이 파이프라인 한 곳에서 잰 값이라, 모델이나 도구가 바뀌면 다시 재야 합니다. 그리고 Gate-first는 "대상 없음" 판정이 확실할 때만 안전합니다. 판정 기준이 흐릿한 단계에 그대로 적용하면 조기 종료가 곧 누락이 됩니다. 지금은 태그가 한 줄로 명확한 단계에만 넣어 두었습니다.</p>
+    </div>
+    
+    <p class="ai-note">커밋 기록과 메모를 바탕으로 자동으로 정리한 글입니다. 서술이 실제와 다를 수 있습니다.</p>
+    <nav class="post-nav"><span></span><a class="nav-prev" href="../../posts/2026-12-12-quest-map-lbs-metaverse-architecture/"><span>이전 글</span>현실 지도 위에 2D 광장을 얹기 — Quest-Map 설계와 막힌 지점 세 개</a></nav>
+  </article>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>mingging27 · <a href="../../feed.xml">RSS</a> · <a href="https://github.com/mingging27">GitHub</a></p>
+    <p class="muted">GitHub Pages 와 Actions 로 돌아갑니다. 광고·추적 스크립트 없음.</p>
+  </div>
+</footer>
+<script src="../../static/app.js" defer></script>
+</body>
+</html>
