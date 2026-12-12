@@ -1,0 +1,472 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>배포 직전에 다시 연 보안 점검 — 경제 무결성부터 PII 암호화까지 · mingging27.log</title>
+<meta name="description" content="기능 구현을 끝낸 LBS 서비스에서 &quot;돌아가는 것&quot;과 &quot;안전한 것&quot;을 분리해 점검한 기록입니다. 원자적 골드 RPC와 테이블 쓰기 잠금, 매직 바이트 업로드 검증과 Private Storage, AES-256-GCM으로 집 주소·행동반경·사적 대화를 암호화한 방식, 그리고 만 14세 확인·게스트 로컬 전용·30일 자동 파기까지 개인정보보호법 대응을 정리했습니다.">
+<meta name="author" content="mingging27">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101112" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="배포 직전에 다시 연 보안 점검 — 경제 무결성부터 PII 암호화까지 · mingging27.log">
+<meta property="og:description" content="기능 구현을 끝낸 LBS 서비스에서 &quot;돌아가는 것&quot;과 &quot;안전한 것&quot;을 분리해 점검한 기록입니다. 원자적 골드 RPC와 테이블 쓰기 잠금, 매직 바이트 업로드 검증과 Private Storage, AES-256-GCM으로 집 주소·행동반경·사적 대화를 암호화한 방식, 그리고 만 14세 확인·게스트 로컬 전용·30일 자동 파기까지 개인정보보호법 대응을 정리했습니다.">
+<meta property="og:url" content="https://mingging27.github.io/posts/2026-12-12-lbs-security-pii-encryption-hardening/">
+<meta property="og:site_name" content="mingging27.log">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://mingging27.github.io/posts/2026-12-12-lbs-security-pii-encryption-hardening/">
+<link rel="alternate" type="application/rss+xml" title="mingging27.log" href="../../feed.xml">
+<link rel="stylesheet" href="../../static/style.css">
+<link rel="stylesheet" href="../../static/code.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f6f5c'/%3E%3Cpath d='M9 22V10h3.2l3.8 7 3.8-7H23v12h-2.6v-7.6L17 21h-2l-3.4-6.6V22z' fill='%23fff'/%3E%3C/svg%3E">
+<script>
+(function () {
+  try {
+    var saved = localStorage.getItem("theme");
+    var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = saved || (dark ? "dark" : "light");
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../../">mingging27.log</a>
+    <nav class="nav">
+      <a href="../../">글</a>
+      <a href="../../tags/">태그</a>
+      <a href="../../feed.xml">RSS</a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="테마 바꾸기"></button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <article class="post">
+    <a class="back" href="../../">← 글 목록</a>
+    <header class="post-header">
+      <h1>배포 직전에 다시 연 보안 점검 — 경제 무결성부터 PII 암호화까지</h1>
+      <div class="post-meta"><time datetime="2026-12-12T12:10:00+09:00">2026. 12. 12.</time><span>20분</span></div>
+      <div class="tags"><a class="pill" href="../../tags/%EB%B3%B4%EC%95%88/">#보안</a><a class="pill" href="../../tags/Supabase/">#Supabase</a><a class="pill" href="../../tags/NextJS/">#NextJS</a><a class="pill" href="../../tags/%EA%B0%9C%EC%9D%B8%EC%A0%95%EB%B3%B4%EB%B3%B4%ED%98%B8/">#개인정보보호</a></div>
+    </header>
+    <div class="prose">
+<p>현실 지도 위에서 퀘스트를 깨고 2D 광장에서 노는 <strong>Quest-Map</strong>은 기능 구현(Phase 8.6)을 먼저 끝냈습니다. 그 시점에 테스트는 59개였고, 이후 보안 단계를 거치면서 17개 파일 <strong>111개</strong>까지 늘었습니다(라우트 28개, 마이그레이션 13개).</p>
+<p>그런데 기능 테스트 111개가 통과한다는 사실은 안전하다는 뜻이 아닙니다. 테스트는 대부분 <strong>정상 경로</strong>를 밟습니다. 로그인한 사람이 버튼을 제대로 누르는 흐름이죠. 공격자는 그 경로로 오지 않습니다. 브라우저 개발자 도구로 DB를 직접 두드리고, 확장자를 <code>.jpg</code>로 바꾼 HTML을 올리고, 다른 사람 사진 경로를 찍어 보고, 결제 요청을 두 번 연속 보냅니다.</p>
+<p>그래서 배포 직전에 코드 전수 감사를 따로 돌렸습니다. 결과는 High 3건, Medium 3건이었고, 고치는 동안 작업이 <code>v4.0</code>부터 <code>v4.12</code>까지 13개 묶음으로 늘었습니다. 이 글은 그 과정에서 실제로 내린 판단들입니다.</p>
+<table>
+<thead>
+<tr>
+<th>버전</th>
+<th>무엇을 막았나</th>
+<th>핵심 수단</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>v4.0</td>
+<td>동시 요청 이중 차감, 좌표 스푸핑, API 쿼터 남용</td>
+<td><code>deduct_gold_atomic</code> RPC, 서버 POI 검증, Rate Limit</td>
+</tr>
+<tr>
+<td>v4.5</td>
+<td>경제 컬럼 직접 조작, 던전 무한 골드</td>
+<td>권한 회수 + <code>service_role</code> 전용 함수 + 보호 트리거</td>
+</tr>
+<tr>
+<td>v4.7</td>
+<td>사진 공개 노출, XSS·CSRF·IDOR</td>
+<td>Private 버킷 + Signed URL, <code>innerHTML</code> 제거, 미들웨어</td>
+</tr>
+<tr>
+<td>v4.8</td>
+<td>위장 파일 업로드, DevTools 직접 쓰기</td>
+<td>매직 바이트 검증, 16개 테이블 쓰기 정책 제거</td>
+</tr>
+<tr>
+<td>v4.9</td>
+<td>집 주소 평문 노출, 탈퇴 후 잔존 데이터</td>
+<td><code>AES-256-GCM</code>, <code>ON DELETE CASCADE</code> 정비</td>
+</tr>
+<tr>
+<td>v4.11</td>
+<td>생활 반경·사적 대화 유추</td>
+<td>할 일·Lv.3 목적지·채팅 암호화 + 평문 소거</td>
+</tr>
+<tr>
+<td>v4.12</td>
+<td>아동 개인정보, 게스트 주소 수집</td>
+<td>만 14세 확인 분리, 게스트 로컬 전용, 30일 파기</td>
+</tr>
+</tbody>
+</table>
+<h2>1. 경제: 클라이언트를 믿지 않는 세 겹</h2>
+<h3>잔액 차감을 SQL 한 문장으로</h3>
+<p>가장 먼저 터지는 건 동시 요청입니다. 상점에서 아이템을 사는데 버튼이 두 번 눌리면, 흔한 구현은 이렇게 됩니다.</p>
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="kt">profile</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">supabase</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="s2">"profiles"</span><span class="p">).</span><span class="nx">select</span><span class="p">(</span><span class="s2">"gold"</span><span class="p">).</span><span class="nx">eq</span><span class="p">(</span><span class="s2">"id"</span><span class="p">,</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">id</span><span class="p">).</span><span class="nx">single</span><span class="p">();</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">profile</span><span class="p">.</span><span class="nx">gold</span><span class="w"> </span><span class="o">&lt;</span><span class="w"> </span><span class="nx">price</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">error</span><span class="p">(</span><span class="s2">"INSUFFICIENT_GOLD"</span><span class="p">);</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">supabase</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="s2">"profiles"</span><span class="p">).</span><span class="nx">update</span><span class="p">({</span><span class="w"> </span><span class="nx">gold</span><span class="o">:</span><span class="w"> </span><span class="kt">profile.gold</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="nx">price</span><span class="w"> </span><span class="p">}).</span><span class="nx">eq</span><span class="p">(</span><span class="s2">"id"</span><span class="p">,</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">id</span><span class="p">);</span>
+</code></pre></div>
+
+<p>읽고, 검사하고, 쓰는 사이에 다른 요청이 끼어듭니다. 두 요청 모두 "잔액 충분"을 읽고, 둘 다 차감을 씁니다. 실제로는 한 번만 차감되거나(아이템만 두 개), 반대로 마이너스 잔액이 생깁니다. 검사와 쓰기가 <strong>한 문장이 아니어서</strong> 생기는 문제입니다.</p>
+<p>그래서 차감 자체를 DB 함수로 옮겼습니다. 조건을 <code>WHERE</code> 절에 넣으면 검사와 갱신이 같은 트랜잭션 안에서 원자적으로 처리됩니다.</p>
+<div class="highlight"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="k">REPLACE</span><span class="w"> </span><span class="k">FUNCTION</span><span class="w"> </span><span class="k">public</span><span class="p">.</span><span class="n">deduct_gold_atomic</span><span class="p">(</span><span class="n">p_amount</span><span class="w"> </span><span class="nb">INTEGER</span><span class="p">)</span>
+<span class="k">RETURNS</span><span class="w"> </span><span class="nb">INTEGER</span>
+<span class="k">LANGUAGE</span><span class="w"> </span><span class="n">plpgsql</span>
+<span class="k">SECURITY</span><span class="w"> </span><span class="k">DEFINER</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">search_path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">public</span>
+<span class="k">AS</span><span class="w"> </span><span class="err">$$</span>
+<span class="k">DECLARE</span>
+<span class="w">  </span><span class="n">v_remaining</span><span class="w"> </span><span class="nb">INTEGER</span><span class="p">;</span>
+<span class="k">BEGIN</span>
+<span class="w">  </span><span class="k">UPDATE</span><span class="w"> </span><span class="k">public</span><span class="p">.</span><span class="n">profiles</span>
+<span class="w">     </span><span class="k">SET</span><span class="w"> </span><span class="n">gold</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">gold</span><span class="w"> </span><span class="o">-</span><span class="w"> </span><span class="n">p_amount</span>
+<span class="w">   </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">auth</span><span class="p">.</span><span class="n">uid</span><span class="p">()</span>
+<span class="w">     </span><span class="k">AND</span><span class="w"> </span><span class="n">p_amount</span><span class="w"> </span><span class="o">&gt;</span><span class="w"> </span><span class="mi">0</span>
+<span class="w">     </span><span class="k">AND</span><span class="w"> </span><span class="n">gold</span><span class="w"> </span><span class="o">&gt;=</span><span class="w"> </span><span class="n">p_amount</span><span class="w">        </span><span class="c1">-- 잔액 검사를 WHERE 안으로</span>
+<span class="w">  </span><span class="n">RETURNING</span><span class="w"> </span><span class="n">gold</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="n">v_remaining</span><span class="p">;</span>
+
+<span class="w">  </span><span class="k">IF</span><span class="w"> </span><span class="n">v_remaining</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">NULL</span><span class="w"> </span><span class="k">THEN</span>
+<span class="w">    </span><span class="n">RAISE</span><span class="w"> </span><span class="k">EXCEPTION</span><span class="w"> </span><span class="s1">'INSUFFICIENT_GOLD'</span><span class="p">;</span><span class="w">  </span><span class="c1">-- 한 행도 안 바뀌었으면 실패</span>
+<span class="w">  </span><span class="k">END</span><span class="w"> </span><span class="k">IF</span><span class="p">;</span>
+
+<span class="w">  </span><span class="k">RETURN</span><span class="w"> </span><span class="n">v_remaining</span><span class="p">;</span>
+<span class="k">END</span><span class="p">;</span>
+<span class="err">$$</span><span class="p">;</span>
+</code></pre></div>
+
+<p>포인트는 <code>RETURNING</code>이 비어 있는지를 실패 신호로 쓰는 것입니다. <code>UPDATE</code>가 0행이면 조건이 안 맞았다는 뜻이니, 별도 <code>SELECT</code> 없이도 "잔액 부족"과 "동시 요청으로 이미 차감됨"을 같은 방식으로 처리할 수 있습니다.</p>
+<h3>적립은 더 위험합니다</h3>
+<p>차감은 최악이 마이너스 잔액이지만, 적립은 <strong>원하는 만큼 골드를 만들 수 있는 통로</strong>입니다. 차감용 RPC만 만들고 적립용 RPC를 클라이언트에 열어 두면, RPC 이름만 알면 <code>credit_gold_atomic(999999)</code>를 호출할 수 있습니다. 그래서 <code>008</code> 마이그레이션에서 적립 함수의 실행 권한을 회수하고, 사용자 ID를 인자로 받는 서버 전용 함수로 분리했습니다.</p>
+<div class="highlight"><pre><span></span><code><span class="c1">-- 클라이언트 역할에서는 호출 자체를 막습니다</span>
+<span class="k">REVOKE</span><span class="w"> </span><span class="k">EXECUTE</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="k">FUNCTION</span><span class="w"> </span><span class="k">public</span><span class="p">.</span><span class="n">credit_gold_atomic</span><span class="p">(</span><span class="nb">INTEGER</span><span class="p">)</span>
+<span class="w">  </span><span class="k">FROM</span><span class="w"> </span><span class="k">PUBLIC</span><span class="p">,</span><span class="w"> </span><span class="n">anon</span><span class="p">,</span><span class="w"> </span><span class="n">authenticated</span><span class="p">;</span>
+
+<span class="c1">-- 서버(service_role)만 쓰는 함수: 대상 유저를 명시적으로 받습니다</span>
+<span class="k">GRANT</span><span class="w"> </span><span class="k">EXECUTE</span><span class="w"> </span><span class="k">ON</span><span class="w"> </span><span class="k">FUNCTION</span><span class="w"> </span><span class="k">public</span><span class="p">.</span><span class="n">credit_gold_for_user</span><span class="p">(</span><span class="n">UUID</span><span class="p">,</span><span class="w"> </span><span class="nb">INTEGER</span><span class="p">)</span>
+<span class="w">  </span><span class="k">TO</span><span class="w"> </span><span class="n">service_role</span><span class="p">;</span>
+</code></pre></div>
+
+<p>여기서 끝내지 않고 <code>profiles</code>에 <code>BEFORE UPDATE</code> 트리거를 걸었습니다. 권한을 회수해도 테이블 <code>UPDATE</code> 권한이 남아 있으면 <code>gold</code>를 직접 고칠 수 있기 때문입니다.</p>
+<div class="highlight"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="k">OR</span><span class="w"> </span><span class="k">REPLACE</span><span class="w"> </span><span class="k">FUNCTION</span><span class="w"> </span><span class="k">public</span><span class="p">.</span><span class="n">protect_profile_economy_columns</span><span class="p">()</span>
+<span class="k">RETURNS</span><span class="w"> </span><span class="k">trigger</span>
+<span class="k">LANGUAGE</span><span class="w"> </span><span class="n">plpgsql</span>
+<span class="k">SECURITY</span><span class="w"> </span><span class="k">DEFINER</span>
+<span class="k">AS</span><span class="w"> </span><span class="err">$$</span>
+<span class="k">BEGIN</span>
+<span class="w">  </span><span class="k">IF</span><span class="w"> </span><span class="n">auth</span><span class="p">.</span><span class="k">role</span><span class="p">()</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'authenticated'</span>
+<span class="w">     </span><span class="k">AND</span><span class="w"> </span><span class="p">(</span><span class="k">NEW</span><span class="p">.</span><span class="n">gold</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">DISTINCT</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="k">OLD</span><span class="p">.</span><span class="n">gold</span>
+<span class="w">          </span><span class="k">OR</span><span class="w"> </span><span class="k">NEW</span><span class="p">.</span><span class="n">total_exp</span><span class="w"> </span><span class="k">IS</span><span class="w"> </span><span class="k">DISTINCT</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="k">OLD</span><span class="p">.</span><span class="n">total_exp</span><span class="p">)</span><span class="w"> </span><span class="k">THEN</span>
+<span class="w">    </span><span class="n">RAISE</span><span class="w"> </span><span class="k">EXCEPTION</span><span class="w"> </span><span class="s1">'DIRECT_ECONOMY_UPDATE_FORBIDDEN'</span><span class="p">;</span>
+<span class="w">  </span><span class="k">END</span><span class="w"> </span><span class="k">IF</span><span class="p">;</span>
+<span class="w">  </span><span class="k">RETURN</span><span class="w"> </span><span class="k">NEW</span><span class="p">;</span>
+<span class="k">END</span><span class="p">;</span>
+<span class="err">$$</span><span class="p">;</span>
+</code></pre></div>
+
+<h3>쓰기 정책을 아예 없앴습니다</h3>
+<p>RLS는 "아무나 못 쓰게"까지는 쉽게 하는데, 조건부 정책은 실수하기 쉽습니다. <code>FOR UPDATE USING (auth.uid() = user_id)</code> 한 줄이면 본인 행은 다 고칠 수 있으니, 결국 골드와 경험치도 본인이 고칠 수 있는 구조가 됩니다.</p>
+<p>그래서 경제·성장에 걸린 6개 테이블(<code>user_inventory</code>, <code>user_cosmetics</code>, <code>user_dungeon_progress</code>, <code>user_npc_affinity</code>, <code>user_npc_episodes</code>, <code>user_guild_reputation</code>)과 길드 의뢰 테이블에서 <strong>클라이언트 쓰기 정책을 전부 제거</strong>했습니다. 본인 <code>SELECT</code>만 남겼습니다.</p>
+<p>이 선택의 대가도 분명합니다. 이제 서버 라우트가 유일한 쓰기 경로이므로, <strong>검증과 Rate Limit이 곧 방어선</strong>이 됩니다. 그래서 같은 단계에서 쓰기·외부 호출 API 8종(퀘스트 완료, 길드, 채팅, 할 일, 상점, 던전, 농사)에 Rate Limit(<code>429</code>)을 함께 넣었습니다. 권한을 좁히면 책임이 서버로 몰리기 때문에, 두 작업은 세트로 봐야 합니다.</p>
+<h3>같은 요청이 두 번 와도 한 번만 처리</h3>
+<p>보상 지급은 "이미 했는지"를 확인해야 합니다. 여기도 read-then-write를 쓰면 똑같이 새어 나갑니다. 조건을 <code>WHERE</code>에 넣고, 갱신된 행이 없으면 <code>409</code>로 돌려주는 형태로 통일했습니다.</p>
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="p">,</span><span class="w"> </span><span class="nx">error</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">supabase</span>
+<span class="w">  </span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="s2">"user_quest_slots"</span><span class="p">)</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">update</span><span class="p">({</span><span class="w"> </span><span class="nx">status</span><span class="o">:</span><span class="w"> </span><span class="s2">"COMPLETED"</span><span class="p">,</span><span class="w"> </span><span class="nx">completed_at</span><span class="o">:</span><span class="w"> </span><span class="kt">new</span><span class="w"> </span><span class="nb">Date</span><span class="p">().</span><span class="nx">toISOString</span><span class="p">()</span><span class="w"> </span><span class="p">})</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">eq</span><span class="p">(</span><span class="s2">"id"</span><span class="p">,</span><span class="w"> </span><span class="nx">questId</span><span class="p">)</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">eq</span><span class="p">(</span><span class="s2">"user_id"</span><span class="p">,</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">id</span><span class="p">)</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">eq</span><span class="p">(</span><span class="s2">"status"</span><span class="p">,</span><span class="w"> </span><span class="s2">"ACTIVE"</span><span class="p">)</span><span class="w">          </span><span class="c1">// 아직 완료 안 된 행만</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">select</span><span class="p">(</span><span class="s2">"id"</span><span class="p">)</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">maybeSingle</span><span class="p">();</span>
+
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">error</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">json</span><span class="p">({</span><span class="w"> </span><span class="nx">error</span><span class="o">:</span><span class="w"> </span><span class="s2">"INTERNAL"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="mf">500</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">data</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">json</span><span class="p">({</span><span class="w"> </span><span class="nx">error</span><span class="o">:</span><span class="w"> </span><span class="s2">"ALREADY_PROCESSED"</span><span class="w"> </span><span class="p">},</span><span class="w"> </span><span class="mf">409</span><span class="p">);</span>
+<span class="c1">// 여기서부터 골드 적립</span>
+</code></pre></div>
+
+<p>적용 지점은 퀘스트 완료, 텃밭 수확, 길드 수락·취소, 할 일 보상입니다. 던전은 한 겹 더 얹었습니다. 입장할 때 <code>active_battle_monster_id</code>를 기록하고, <code>claim_victory</code>가 그 기록을 <strong>소비</strong>하며 승리 처리합니다. 입장하지 않고 승리 API만 호출하는 경로를 만들지 않으려는 것입니다.</p>
+<h3>마지막 겹은 DB 제약조건</h3>
+<p>입력 검증은 클라이언트에서도 하고 서버에서도 합니다. 그런데 이 둘은 모두 <strong>우리가 쓴 코드</strong>입니다. 서버 검증을 한 곳에서 빼먹으면 그대로 뚫립니다. 그래서 게시판의 오픈채팅 URL과 제출 이미지 URL은 DB에도 패턴을 걸었습니다.</p>
+<div class="highlight"><pre><span></span><code><span class="k">ALTER</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="k">public</span><span class="p">.</span><span class="n">guild_commissions</span>
+<span class="w">  </span><span class="k">ADD</span><span class="w"> </span><span class="k">CONSTRAINT</span><span class="w"> </span><span class="n">guild_open_chat_url_check</span>
+<span class="w">  </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="n">open_chat_url</span><span class="w"> </span><span class="o">~</span><span class="w"> </span><span class="s1">'^https://open\.kakao\.com/o/[A-Za-z0-9_-]{4,64}$'</span><span class="p">),</span>
+
+<span class="w">  </span><span class="k">ADD</span><span class="w"> </span><span class="k">CONSTRAINT</span><span class="w"> </span><span class="n">guild_submission_image_url_check</span>
+<span class="w">  </span><span class="k">CHECK</span><span class="w"> </span><span class="p">(</span><span class="n">submission_image_url</span><span class="w"> </span><span class="o">~</span><span class="w"> </span><span class="s1">'^https://'</span>
+<span class="w">      </span><span class="k">OR</span><span class="w"> </span><span class="n">submission_image_url</span><span class="w"> </span><span class="o">~</span><span class="w"> </span><span class="s1">'^data:image/(jpeg|png|webp|gif);base64,'</span><span class="p">);</span>
+</code></pre></div>
+
+<p>클라이언트 → 서버 → DB 3중인 이유는 하나가 반드시 뚫린다고 가정하기 때문입니다. 3중이면 코드 두 곳에서 같은 실수를 해야 사고가 납니다.</p>
+<h2>2. 업로드와 웹 공격면</h2>
+<h3>사진은 공개 버킷에 두지 않습니다</h3>
+<p>인증 사진에는 집 앞, 얼굴, 동네 간판이 찍힙니다. 공개 버킷에 올리면 URL을 아는 사람이 곧 볼 수 있는 구조이고, URL은 채팅·게시판·스크린샷으로 쉽게 새어 나갑니다.</p>
+<p><code>009</code>에서 버킷을 Private으로 바꾸고(5MB, 이미지 MIME 4종 제한), Storage RLS를 <strong>본인 폴더 전용</strong>으로 다시 걸었습니다.</p>
+<div class="highlight"><pre><span></span><code><span class="k">CREATE</span><span class="w"> </span><span class="n">POLICY</span><span class="w"> </span><span class="ss">"quest_photos_own_folder_select"</span>
+<span class="w">  </span><span class="k">ON</span><span class="w"> </span><span class="k">storage</span><span class="p">.</span><span class="n">objects</span><span class="w"> </span><span class="k">FOR</span><span class="w"> </span><span class="k">SELECT</span><span class="w"> </span><span class="k">TO</span><span class="w"> </span><span class="n">authenticated</span>
+<span class="w">  </span><span class="k">USING</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="n">bucket_id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s1">'quest-photos'</span>
+<span class="w">    </span><span class="k">AND</span><span class="w"> </span><span class="p">(</span><span class="k">storage</span><span class="p">.</span><span class="n">foldername</span><span class="p">(</span><span class="n">name</span><span class="p">))[</span><span class="mi">1</span><span class="p">]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">auth</span><span class="p">.</span><span class="n">uid</span><span class="p">()::</span><span class="nb">text</span>
+<span class="w">  </span><span class="p">);</span>
+</code></pre></div>
+
+<p>DB에는 공개 URL이 아니라 내부 URI만 남깁니다.</p>
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">path</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="sb">`</span><span class="si">${</span><span class="nx">user</span><span class="p">.</span><span class="nx">id</span><span class="si">}</span><span class="sb">/</span><span class="si">${</span><span class="nx">crypto</span><span class="p">.</span><span class="nx">randomUUID</span><span class="p">()</span><span class="si">}</span><span class="sb">.</span><span class="si">${</span><span class="nx">ext</span><span class="si">}</span><span class="sb">`</span><span class="p">;</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">admin</span><span class="p">.</span><span class="nx">storage</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="s2">"quest-photos"</span><span class="p">)</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">upload</span><span class="p">(</span><span class="nx">path</span><span class="p">,</span><span class="w"> </span><span class="nx">buffer</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">contentType</span><span class="p">,</span><span class="w"> </span><span class="nx">upsert</span><span class="o">:</span><span class="w"> </span><span class="kt">false</span><span class="w"> </span><span class="p">});</span>
+
+<span class="c1">// 화면에 보여줄 때만, 소유 확인 후 1시간짜리 서명 URL 발급</span>
+<span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">admin</span><span class="p">.</span><span class="nx">storage</span>
+<span class="w">  </span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="s2">"quest-photos"</span><span class="p">)</span>
+<span class="w">  </span><span class="p">.</span><span class="nx">createSignedUrl</span><span class="p">(</span><span class="nx">path</span><span class="p">,</span><span class="w"> </span><span class="mf">60</span><span class="w"> </span><span class="o">*</span><span class="w"> </span><span class="mf">60</span><span class="p">);</span>
+</code></pre></div>
+
+<p>조회 시에는 경로를 한 번 더 검사합니다. <code>..</code>가 들어 있거나 첫 세그먼트가 로그인한 사용자 ID와 다르면 거부합니다. Storage RLS가 있음에도 이 검사를 두는 이유는, 서버가 <code>service_role</code>로 서명 URL을 만들 때는 RLS를 우회하기 때문입니다. <strong>RLS는 브라우저를 막고, 경로 검사는 우리 서버 코드를 막습니다.</strong></p>
+<h3>확장자와 Content-Type은 증거가 아닙니다</h3>
+<p>파일 이름은 클라이언트가 정합니다. <code>photo.jpg</code>라고 보내면서 내용은 HTML이나 SVG일 수 있습니다. 브라우저가 <code>Content-Type</code>을 믿고 렌더링하면 그 순간 저장형 XSS가 됩니다.</p>
+<p>그래서 업로드 바이너리의 앞부분(매직 바이트)을 직접 읽어 실제 형식을 확인합니다.</p>
+<div class="highlight"><pre><span></span><code><span class="kr">type</span><span class="w"> </span><span class="nx">Signature</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">mime</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="p">;</span><span class="w"> </span><span class="nx">bytes</span><span class="o">:</span><span class="w"> </span><span class="kt">number</span><span class="p">[]</span><span class="w"> </span><span class="p">};</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">SIGNATURES</span><span class="o">:</span><span class="w"> </span><span class="kt">Signature</span><span class="p">[]</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">mime</span><span class="o">:</span><span class="w"> </span><span class="s2">"image/jpeg"</span><span class="p">,</span><span class="w"> </span><span class="nx">bytes</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="mh">0xff</span><span class="p">,</span><span class="w"> </span><span class="mh">0xd8</span><span class="p">,</span><span class="w"> </span><span class="mh">0xff</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">mime</span><span class="o">:</span><span class="w"> </span><span class="s2">"image/png"</span><span class="p">,</span><span class="w">  </span><span class="nx">bytes</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="mh">0x89</span><span class="p">,</span><span class="w"> </span><span class="mh">0x50</span><span class="p">,</span><span class="w"> </span><span class="mh">0x4e</span><span class="p">,</span><span class="w"> </span><span class="mh">0x47</span><span class="p">,</span><span class="w"> </span><span class="mh">0x0d</span><span class="p">,</span><span class="w"> </span><span class="mh">0x0a</span><span class="p">,</span><span class="w"> </span><span class="mh">0x1a</span><span class="p">,</span><span class="w"> </span><span class="mh">0x0a</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<span class="w">  </span><span class="p">{</span><span class="w"> </span><span class="nx">mime</span><span class="o">:</span><span class="w"> </span><span class="s2">"image/gif"</span><span class="p">,</span><span class="w">  </span><span class="nx">bytes</span><span class="o">:</span><span class="w"> </span><span class="p">[</span><span class="mh">0x47</span><span class="p">,</span><span class="w"> </span><span class="mh">0x49</span><span class="p">,</span><span class="w"> </span><span class="mh">0x46</span><span class="p">,</span><span class="w"> </span><span class="mh">0x38</span><span class="p">]</span><span class="w"> </span><span class="p">},</span>
+<span class="p">];</span>
+
+<span class="kd">function</span><span class="w"> </span><span class="nx">sniffImage</span><span class="p">(</span><span class="nx">buffer</span><span class="o">:</span><span class="w"> </span><span class="kt">Uint8Array</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">for</span><span class="w"> </span><span class="p">(</span><span class="kd">const</span><span class="w"> </span><span class="nx">sig</span><span class="w"> </span><span class="k">of</span><span class="w"> </span><span class="nx">SIGNATURES</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">sig</span><span class="p">.</span><span class="nx">bytes</span><span class="p">.</span><span class="nx">every</span><span class="p">((</span><span class="nx">b</span><span class="p">,</span><span class="w"> </span><span class="nx">i</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">buffer</span><span class="p">[</span><span class="nx">i</span><span class="p">]</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">b</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nx">sig</span><span class="p">.</span><span class="nx">mime</span><span class="p">;</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="c1">// WEBP은 RIFF....WEBP 형태라 두 군데를 같이 봅니다</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">riff</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="mh">0x52</span><span class="p">,</span><span class="w"> </span><span class="mh">0x49</span><span class="p">,</span><span class="w"> </span><span class="mh">0x46</span><span class="p">,</span><span class="w"> </span><span class="mh">0x46</span><span class="p">].</span><span class="nx">every</span><span class="p">((</span><span class="nx">b</span><span class="p">,</span><span class="w"> </span><span class="nx">i</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">buffer</span><span class="p">[</span><span class="nx">i</span><span class="p">]</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">b</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">webp</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">[</span><span class="mh">0x57</span><span class="p">,</span><span class="w"> </span><span class="mh">0x45</span><span class="p">,</span><span class="w"> </span><span class="mh">0x42</span><span class="p">,</span><span class="w"> </span><span class="mh">0x50</span><span class="p">].</span><span class="nx">every</span><span class="p">((</span><span class="nx">b</span><span class="p">,</span><span class="w"> </span><span class="nx">i</span><span class="p">)</span><span class="w"> </span><span class="p">=&gt;</span><span class="w"> </span><span class="nx">buffer</span><span class="p">[</span><span class="mf">8</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">i</span><span class="p">]</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">b</span><span class="p">);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">riff</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">webp</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="s2">"image/webp"</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>선언한 형식과 실제 바이트가 다르면 거부하고, SVG는 목록에서 아예 뺐습니다. SVG는 <code>&lt;script&gt;</code>를 담을 수 있어서, 이미지 허용 목록에 넣는 순간 XSS 통로가 다시 열립니다. 저장 파일명도 원본 이름을 쓰지 않고 <code>crypto.randomUUID()</code>로 새로 만듭니다. 경로 조작과 파일명 기반 충돌을 같이 없애는 셈입니다.</p>
+<h3><code>innerHTML</code> 하나가 DOM-XSS 통로</h3>
+<p>지도 위 오버레이 문구에 사용자가 넣은 별명이 들어갑니다. 처음에는 문자열 템플릿을 <code>innerHTML</code>로 넣었는데, 별명에 태그를 넣으면 그대로 실행됩니다. 이 경로를 없애고 DOM API로 요소를 만들어 <code>textContent</code>로 넣도록 바꿨습니다. 색상 값은 <code>#RRGGBB</code> 형식인지 정규식으로 확인한 뒤에만 스타일에 씁니다.</p>
+<p>게시판의 외부 링크도 같은 이유로 손봤습니다. 스킴을 검사한 뒤 <code>window.open(url, "_blank", "noopener,noreferrer")</code>로 엽니다. 헤더 쪽에는 CSP와 HSTS를 추가하고 <code>poweredByHeader</code>도 껐습니다.</p>
+<h3>교차 출처 상태 변경 차단</h3>
+<p>세션은 쿠키로 오갑니다. 그래서 다른 사이트에서 <code>/api/*</code>로 <code>POST</code>를 쏘면, 브라우저가 쿠키를 붙여 주는 구조에서는 그 요청이 로그인한 사용자의 요청처럼 도착합니다. 미들웨어에서 상태 변경 메서드만 골라 출처를 확인합니다.</p>
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">MUTATING</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nb">Set</span><span class="p">([</span><span class="s2">"POST"</span><span class="p">,</span><span class="w"> </span><span class="s2">"PUT"</span><span class="p">,</span><span class="w"> </span><span class="s2">"PATCH"</span><span class="p">,</span><span class="w"> </span><span class="s2">"DELETE"</span><span class="p">]);</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">middleware</span><span class="p">(</span><span class="nx">req</span><span class="o">:</span><span class="w"> </span><span class="kt">NextRequest</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">isApi</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">nextUrl</span><span class="p">.</span><span class="nx">pathname</span><span class="p">.</span><span class="nx">startsWith</span><span class="p">(</span><span class="s2">"/api/"</span><span class="p">);</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">isApi</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="nx">MUTATING</span><span class="p">.</span><span class="nx">has</span><span class="p">(</span><span class="nx">req</span><span class="p">.</span><span class="nx">method</span><span class="p">))</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">origin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">headers</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"origin"</span><span class="p">);</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">site</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">headers</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"sec-fetch-site"</span><span class="p">);</span>
+
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">sameOrigin</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">origin</span><span class="w"> </span><span class="o">?</span><span class="w"> </span><span class="nx">origin</span><span class="w"> </span><span class="o">===</span><span class="w"> </span><span class="nx">req.nextUrl.origin</span><span class="w"> </span><span class="o">:</span><span class="w"> </span><span class="kt">site</span><span class="w"> </span><span class="o">!==</span><span class="w"> </span><span class="s2">"cross-site"</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">const</span><span class="w"> </span><span class="nx">isServerCall</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">req</span><span class="p">.</span><span class="nx">headers</span><span class="p">.</span><span class="nx">get</span><span class="p">(</span><span class="s2">"authorization"</span><span class="p">)</span><span class="o">?</span><span class="p">.</span><span class="nx">startsWith</span><span class="p">(</span><span class="s2">"Bearer "</span><span class="p">);</span>
+
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">sameOrigin</span><span class="w"> </span><span class="o">&amp;&amp;</span><span class="w"> </span><span class="o">!</span><span class="nx">isServerCall</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">      </span><span class="k">return</span><span class="w"> </span><span class="ow">new</span><span class="w"> </span><span class="nx">NextResponse</span><span class="p">(</span><span class="s2">"Forbidden"</span><span class="p">,</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">status</span><span class="o">:</span><span class="w"> </span><span class="kt">403</span><span class="w"> </span><span class="p">});</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">  </span><span class="p">}</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">NextResponse</span><span class="p">.</span><span class="nx">next</span><span class="p">();</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>크론과 서버 간 호출은 <code>Authorization: Bearer</code>를 쓰므로 이 검사를 통과합니다. 반대로 브라우저에서 온 교차 출처 요청은 <code>Origin</code>이 다르거나 <code>Sec-Fetch-Site</code>가 <code>cross-site</code>라 걸립니다. <code>/auth/callback</code>은 쿼리 길이에 상한도 걸었습니다. 긴 쿼리로 파싱 비용을 만드는 요청을 미리 자르는 것입니다.</p>
+<h3>서버가 외부 URL을 대신 열어 줄 때</h3>
+<p>길드 의뢰에는 오픈채팅 링크가 붙습니다. 없는 방 링크가 올라오면 의뢰가 성립하지 않으니, 서버가 링크를 열어 실제 방인지 확인합니다. 여기서 서버가 아무 URL이나 열면 SSRF가 됩니다. 내부 주소로 요청을 보내게 만들 수 있기 때문입니다.</p>
+<p>그래서 호스트를 <code>open.kakao.com</code>으로 고정하고, 포트와 <code>user:pass@</code> 형태를 거부하고, 리다이렉트가 나면 목적지 호스트를 다시 검사합니다. 응답은 3초 타임아웃, 64KB 상한으로 자릅니다. 카카오 쪽이 일시 장애일 때는 "확인 불가"로 두고 통과시킵니다. 검증 실패로 정상 사용자를 막는 쪽이 더 나쁘기 때문입니다.</p>
+<h3>에러 메시지도 정보 유출입니다</h3>
+<p>DB 오류를 그대로 클라이언트에 돌려주면 테이블 이름, 컬럼 이름, SQL 조각이 그대로 나갑니다. 스키마를 알려 주는 셈입니다. <code>errorSanitizer</code>를 두고 원문은 서버 로그로만 남기고, 클라이언트에는 일반화한 코드와 메시지만 보냅니다.</p>
+<h2>3. PII 암호화: AES-256-GCM</h2>
+<h3>왜 GCM인가</h3>
+<p>DB 컬럼 암호화에서 흔한 실수는 "암호화했으니 안전하다"고 믿는 것입니다. 하지만 암호문을 조작할 수 있으면, 복호화 결과가 쓰레기로 나오거나(패딩 오류) 의도한 값으로 바뀔 수 있습니다. GCM은 AEAD라서 <strong>암호화와 무결성 검증을 한 번에</strong> 합니다. 16바이트 인증 태그가 맞지 않으면 복호화가 예외로 끝납니다.</p>
+<ul>
+<li>키: 32바이트(AES-256), 서버 환경변수 전용</li>
+<li>IV: 레코드마다 <code>randomBytes(12)</code>. GCM 표준 nonce 길이(96비트)</li>
+<li>태그: 16바이트를 암호문 뒤에 붙여 저장</li>
+<li>저장 형식: <code>enc:v1:</code> + base64(IV ‖ TAG ‖ CIPHERTEXT)</li>
+</ul>
+<p><code>enc:v1:</code> 접두사를 붙인 이유는 나중에 키를 바꾸거나 알고리즘을 올릴 때 <strong>읽기 쪽에서 버전을 구분</strong>하기 위해서입니다. 버전이 없으면 회전할 때 전체 행을 한 번에 바꿔야 합니다.</p>
+<div class="highlight"><pre><span></span><code><span class="k">import</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">createCipheriv</span><span class="p">,</span><span class="w"> </span><span class="nx">createDecipheriv</span><span class="p">,</span><span class="w"> </span><span class="nx">randomBytes</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="kr">from</span><span class="w"> </span><span class="s2">"node:crypto"</span><span class="p">;</span>
+
+<span class="kd">const</span><span class="w"> </span><span class="nx">PREFIX</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s2">"enc:v1:"</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">IV_LEN</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">12</span><span class="p">;</span>
+<span class="kd">const</span><span class="w"> </span><span class="nx">TAG_LEN</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mf">16</span><span class="p">;</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">encryptPii</span><span class="p">(</span><span class="nx">payload</span><span class="o">:</span><span class="w"> </span><span class="kt">unknown</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">iv</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">randomBytes</span><span class="p">(</span><span class="nx">IV_LEN</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">cipher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createCipheriv</span><span class="p">(</span><span class="s2">"aes-256-gcm"</span><span class="p">,</span><span class="w"> </span><span class="nx">getPiiKey</span><span class="p">(),</span><span class="w"> </span><span class="nx">iv</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">plain</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="nb">JSON</span><span class="p">.</span><span class="nx">stringify</span><span class="p">(</span><span class="nx">payload</span><span class="p">),</span><span class="w"> </span><span class="s2">"utf8"</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">body</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="nx">concat</span><span class="p">([</span><span class="nx">cipher</span><span class="p">.</span><span class="nx">update</span><span class="p">(</span><span class="nx">plain</span><span class="p">),</span><span class="w"> </span><span class="nx">cipher</span><span class="p">.</span><span class="kr">final</span><span class="p">()]);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">tag</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">cipher</span><span class="p">.</span><span class="nx">getAuthTag</span><span class="p">();</span><span class="w">          </span><span class="c1">// 16바이트</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">PREFIX</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="nx">concat</span><span class="p">([</span><span class="nx">iv</span><span class="p">,</span><span class="w"> </span><span class="nx">tag</span><span class="p">,</span><span class="w"> </span><span class="nx">body</span><span class="p">]).</span><span class="nx">toString</span><span class="p">(</span><span class="s2">"base64"</span><span class="p">);</span>
+<span class="p">}</span>
+
+<span class="k">export</span><span class="w"> </span><span class="kd">function</span><span class="w"> </span><span class="nx">decryptPii</span><span class="o">&lt;</span><span class="nx">T</span><span class="o">&gt;</span><span class="p">(</span><span class="nx">value</span><span class="o">:</span><span class="w"> </span><span class="kt">string</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="o">:</span><span class="w"> </span><span class="nx">T</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">value</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">  </span><span class="c1">// 접두사가 없으면 예전 평문 행입니다 (레거시 호환)</span>
+<span class="w">  </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">value</span><span class="p">.</span><span class="nx">startsWith</span><span class="p">(</span><span class="nx">PREFIX</span><span class="p">))</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">parse</span><span class="p">(</span><span class="nx">value</span><span class="p">)</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">T</span><span class="p">;</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">raw</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="nx">value</span><span class="p">.</span><span class="nx">slice</span><span class="p">(</span><span class="nx">PREFIX</span><span class="p">.</span><span class="nx">length</span><span class="p">),</span><span class="w"> </span><span class="s2">"base64"</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">iv</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">raw</span><span class="p">.</span><span class="nx">subarray</span><span class="p">(</span><span class="mf">0</span><span class="p">,</span><span class="w"> </span><span class="nx">IV_LEN</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">tag</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">raw</span><span class="p">.</span><span class="nx">subarray</span><span class="p">(</span><span class="nx">IV_LEN</span><span class="p">,</span><span class="w"> </span><span class="nx">IV_LEN</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">TAG_LEN</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">body</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">raw</span><span class="p">.</span><span class="nx">subarray</span><span class="p">(</span><span class="nx">IV_LEN</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="nx">TAG_LEN</span><span class="p">);</span>
+
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">decipher</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">createDecipheriv</span><span class="p">(</span><span class="s2">"aes-256-gcm"</span><span class="p">,</span><span class="w"> </span><span class="nx">getPiiKey</span><span class="p">(),</span><span class="w"> </span><span class="nx">iv</span><span class="p">);</span>
+<span class="w">  </span><span class="nx">decipher</span><span class="p">.</span><span class="nx">setAuthTag</span><span class="p">(</span><span class="nx">tag</span><span class="p">);</span>
+<span class="w">  </span><span class="kd">const</span><span class="w"> </span><span class="nx">plain</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="nx">Buffer</span><span class="p">.</span><span class="nx">concat</span><span class="p">([</span><span class="nx">decipher</span><span class="p">.</span><span class="nx">update</span><span class="p">(</span><span class="nx">body</span><span class="p">),</span><span class="w"> </span><span class="nx">decipher</span><span class="p">.</span><span class="kr">final</span><span class="p">()]);</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nb">JSON</span><span class="p">.</span><span class="nx">parse</span><span class="p">(</span><span class="nx">plain</span><span class="p">.</span><span class="nx">toString</span><span class="p">(</span><span class="s2">"utf8"</span><span class="p">))</span><span class="w"> </span><span class="kr">as</span><span class="w"> </span><span class="nx">T</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3>암호화만 하면 반쪽입니다 — 평문 컬럼 소거</h3>
+<p>처음엔 <code>home_encrypted</code>만 추가하고 기존 <code>home_lat</code>/<code>home_lng</code>/<code>home_address</code>를 그대로 두었습니다. 그런데 그러면 암호화는 <strong>장식</strong>이 됩니다. 관리자 콘솔, 백업 덤프, 분석용 쿼리, 장애 로그 어디서든 평문이 보이기 때문입니다.</p>
+<p>그래서 저장할 때 평문 컬럼을 <code>NULL</code>로 지웁니다. 원래 <code>NOT NULL</code>이 걸린 컬럼은 자리표시자를 씁니다. 할 일 제목은 <code>'[encrypted]'</code>, 좌표는 <code>NULL</code>입니다.</p>
+<div class="highlight"><pre><span></span><code><span class="k">await</span><span class="w"> </span><span class="nx">admin</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="s2">"user_todos"</span><span class="p">).</span><span class="nx">update</span><span class="p">({</span>
+<span class="w">  </span><span class="nx">pii_encrypted</span><span class="o">:</span><span class="w"> </span><span class="kt">encryptPii</span><span class="p">({</span><span class="w"> </span><span class="nx">title</span><span class="p">,</span><span class="w"> </span><span class="nx">placeName</span><span class="p">,</span><span class="w"> </span><span class="nx">lat</span><span class="p">,</span><span class="w"> </span><span class="nx">lng</span><span class="w"> </span><span class="p">}),</span>
+<span class="w">  </span><span class="nx">title</span><span class="o">:</span><span class="w"> </span><span class="s2">"[encrypted]"</span><span class="p">,</span><span class="w">   </span><span class="c1">// NOT NULL이라 자리표시자</span>
+<span class="w">  </span><span class="nx">place_name</span><span class="o">:</span><span class="w"> </span><span class="kt">null</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">lat</span><span class="o">:</span><span class="w"> </span><span class="kt">null</span><span class="p">,</span>
+<span class="w">  </span><span class="nx">lng</span><span class="o">:</span><span class="w"> </span><span class="kt">null</span><span class="p">,</span>
+<span class="p">}).</span><span class="nx">eq</span><span class="p">(</span><span class="s2">"id"</span><span class="p">,</span><span class="w"> </span><span class="nx">todoId</span><span class="p">).</span><span class="nx">eq</span><span class="p">(</span><span class="s2">"user_id"</span><span class="p">,</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">id</span><span class="p">);</span>
+</code></pre></div>
+
+<p>읽을 때는 암호문이 있으면 복호화하고, 없으면(마이그레이션 전 행) 평문 컬럼으로 폴백합니다. 배포 순서를 맞추기 위한 장치입니다. 스키마를 먼저 올리고 코드를 나중에 올려도, 그 반대로 해도 중간 상태에서 깨지지 않습니다.</p>
+<h3>어디까지 암호화했나</h3>
+<p>LBS 서비스에서 위치 이력은 곧 <strong>생활 패턴</strong>입니다. 집 주소만 가리면 절반입니다. 집에서 회사까지의 경로, 자주 가는 병원, 저녁에 들르는 편의점이 남아 있으면 같은 정보를 다른 각도에서 복원할 수 있습니다.</p>
+<table>
+<thead>
+<tr>
+<th>테이블</th>
+<th>암호화 대상</th>
+<th>평문 처리</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>profiles</code></td>
+<td><code>{ lat, lng, address }</code> 집 주소</td>
+<td><code>home_lat</code>/<code>home_lng</code>/<code>home_address</code> → <code>NULL</code></td>
+</tr>
+<tr>
+<td><code>user_todos</code></td>
+<td><code>{ title, placeName, lat, lng }</code></td>
+<td><code>title='[encrypted]'</code>, 위치 <code>NULL</code></td>
+</tr>
+<tr>
+<td><code>user_quest_slots</code></td>
+<td>Lv.3 목적지 <code>{ targetPoiId, targetLat, targetLng }</code></td>
+<td>타겟 컬럼 <code>NULL</code></td>
+</tr>
+<tr>
+<td><code>lv1_chat_messages</code></td>
+<td><code>content</code> (NPC와의 사적 대화)</td>
+<td>컬럼에 암호문만</td>
+</tr>
+<tr>
+<td><code>quest_photo_logs</code></td>
+<td><code>npc_reaction</code> (사진에 대한 반응)</td>
+<td>컬럼에 암호문만</td>
+</tr>
+<tr>
+<td><code>user_visited_sanctuaries</code></td>
+<td><code>pii_encrypted</code> (Phase 9 단골 성소 도감 대비)</td>
+<td>컬럼 신설만</td>
+</tr>
+</tbody>
+</table>
+<p>할 일 제목을 암호화한 건 과해 보일 수 있습니다. 그런데 "치과 예약", "OO약국 들르기" 같은 제목은 위치보다 더 직접적으로 건강 정보를 드러냅니다. 사진에 대한 NPC 반응도 마찬가지입니다. 사진 자체는 Private 버킷에 있는데, 그 사진을 설명하는 텍스트가 평문이면 의미가 없습니다.</p>
+<h3>트레이드오프: 검색이 안 됩니다</h3>
+<p>암호화한 컬럼은 SQL로 검색·정렬·집계할 수 없습니다. <code>LIKE</code>도, <code>ORDER BY</code>도, 인덱스도 걸 수 없습니다. 그래서 대상을 좁게 잡았습니다.</p>
+<ul>
+<li><strong>암호화</strong>: 본인만 조회하는 개인 기록(주소, 할 일, 목적지, 사적 대화)</li>
+<li><strong>평문 유지</strong>: 게임 진행과 통계에 필요한 값(레벨, 골드, 퀘스트 상태, 길드 상태)</li>
+</ul>
+<p>조회는 항상 본인 JWT를 검증한 서버 라우트를 거치고, 그 자리에서 복호화합니다. 브라우저가 Supabase 테이블을 직접 읽는 경로는 0건으로 확인했습니다. 복호화 대상이 "본인 행 몇 개"로 한정되니 성능 부담도 사실상 없습니다. 만약 "모든 유저의 할 일을 지역별로 집계" 같은 요구가 생기면, 그때는 암호화를 푸는 게 아니라 집계용 값을 별도로 설계해야 합니다.</p>
+<h3>키 관리가 암호화의 절반입니다</h3>
+<p><code>PII_ENCRYPTION_KEY</code>는 32바이트 랜덤 값을 서버 환경변수에만 둡니다. <code>NEXT_PUBLIC_</code> 접두사를 붙이는 순간 브라우저 번들에 실려 나가므로 절대 금지입니다.</p>
+<p>여기에는 되돌릴 수 없는 조건이 하나 붙습니다. <strong>키를 잃으면 기존 암호문은 복호화할 수 없습니다.</strong> 백업이 없으면 사용자 데이터가 영구히 쓰레기가 됩니다. 그래서 키 백업을 배포 체크리스트에 넣고, <code>enc:v1:</code> 버전 접두사로 회전 경로를 미리 열어 두었습니다. 새 키로 <code>enc:v2:</code>를 쓰고, 읽을 때 두 버전을 모두 받은 뒤, 백그라운드에서 재암호화하는 순서입니다.</p>
+<p>로컬 개발에서는 키가 없으면 평문으로 폴백합니다. 편의를 위한 선택이지만, 배포 환경에서 키가 비어 있으면 암호화가 조용히 꺼진다는 뜻이기도 합니다. 그래서 프로덕션에서는 키 미설정 시 기동 단계에서 경고가 남도록 했습니다.</p>
+<h2>4. 개인정보보호법 대응</h2>
+<h3>만 14세 확인을 동의와 분리</h3>
+<p>개인정보보호법 제22조의2는 만 14세 미만 아동의 개인정보 처리에 법정대리인 동의를 요구합니다. 실무에서 흔한 실수는 이걸 "약관 동의" 체크박스 하나에 섞는 것입니다.</p>
+<p>그래서 <code>/auth</code>의 체크박스를 두 개로 나눴습니다.</p>
+<ul>
+<li><code>[필수] 만 14세 이상입니다</code></li>
+<li><code>[필수] 이용약관·개인정보 처리방침·위치정보 수집에 동의합니다</code></li>
+</ul>
+<p>하나로 합치면 나중에 "연령 확인을 받았는가"를 증빙할 수 없습니다. 소셜 로그인 시작, 게스트 시작, 이메일 가입 세 경로 모두 같은 고지를 거치게 했습니다. 위치기반 서비스라 위치정보 수집 동의는 별도로 받습니다.</p>
+<h3>가장 강한 보호는 수집하지 않는 것</h3>
+<p>게스트 모드가 있습니다. 가입 없이 광장을 둘러보고 퀘스트를 한두 개 해 보는 상태입니다. 문제는 집 주소입니다. 게스트가 집 주소를 등록하면 서비스는 편해지지만, 그 사람의 집 좌표를 DB에 쌓을 근거(동의)가 없습니다. 게스트에게 처리방침 동의를 받았다고 해도, "가입 전 체험" 단계에서 집 위치를 영구 저장하는 건 과합니다.</p>
+<p>그래서 게스트의 집 주소는 <strong>서버로 보내지 않습니다</strong>. <code>POST /api/user/home</code>은 익명 세션이면 <code>403</code>으로 거절하고, 클라이언트는 <code>localStorage</code>에만 임시로 둡니다.</p>
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">data</span><span class="o">:</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="nx">user</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="p">}</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">supabase</span><span class="p">.</span><span class="nx">auth</span><span class="p">.</span><span class="nx">getUser</span><span class="p">(</span><span class="nx">token</span><span class="p">);</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="o">!</span><span class="nx">user</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="nx">user</span><span class="p">.</span><span class="nx">is_anonymous</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">  </span><span class="k">return</span><span class="w"> </span><span class="nx">NextResponse</span><span class="p">.</span><span class="nx">json</span><span class="p">(</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">error</span><span class="o">:</span><span class="w"> </span><span class="s2">"GUEST_LOCAL_ONLY"</span><span class="p">,</span><span class="w"> </span><span class="nx">localOnly</span><span class="o">:</span><span class="w"> </span><span class="kt">true</span><span class="w"> </span><span class="p">},</span>
+<span class="w">    </span><span class="p">{</span><span class="w"> </span><span class="nx">status</span><span class="o">:</span><span class="w"> </span><span class="kt">403</span><span class="w"> </span><span class="p">}</span>
+<span class="w">  </span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>정식 계정으로 연동하는 순간, 로컬에 있던 값이 한 번 암호화되어 서버로 이관됩니다. 사용자 입장에서는 "등록한 집 주소"가 그대로 유지되고, 서버 입장에서는 동의 없이 좌표를 보관한 기간이 0이 됩니다.</p>
+<h3>30일 미접속 게스트는 남기지 않습니다</h3>
+<p>게스트가 만든 사진과 기록도 쌓입니다. 목적이 끝난 데이터를 무기한 두면 그 자체가 리스크입니다. 일일 크론에서 다음 조건을 모두 만족하는 계정만 파기합니다.</p>
+<ul>
+<li><code>is_anonymous = true</code> (게스트)</li>
+<li>외부 identity 연동 없음 (정식 전환 안 됨)</li>
+<li>마지막 활동이 30일 이전</li>
+</ul>
+<p>Storage의 사진과 DB 행을 함께 지웁니다. 정식 계정은 이 조건에 걸리지 않으므로 크론이 건드리지 않습니다. 삭제 조건을 코드가 아니라 <strong>쿼리의 필터로</strong> 명시해 둔 게 중요합니다. 나중에 조건이 하나 늘어나도 여기만 보면 됩니다.</p>
+<h3>탈퇴는 세 곳을 동시에 지웁니다</h3>
+<p>회원 탈퇴는 "계정 행 하나 지우기"가 아닙니다. 데이터가 세 곳에 나뉘어 있기 때문입니다.</p>
+<ol>
+<li><strong>Storage</strong> — 인증 사진 (<code>quest-photos/{userId}/...</code> 전부)</li>
+<li><strong>DB</strong> — 프로필, 퀘스트, 할 일, 길드, 인벤토리…</li>
+<li><strong>Auth</strong> — 로그인 수단과 소셜 연동</li>
+</ol>
+<p>셋 중 하나라도 남으면 "탈퇴했는데 남아 있다"가 됩니다. 그래서 <code>DELETE /api/account</code>가 순서대로 처리합니다. 확인 문구(<code>회원탈퇴</code>)를 입력받고, 분당 3회로 제한하고, 진행 중이거나 승인 대기 중인 길드 의뢰가 있으면 <code>409</code>로 보류합니다(보상이 오갈 수 있는 상태에서 지우면 상대방이 피해를 봅니다).</p>
+<div class="highlight"><pre><span></span><code><span class="kd">const</span><span class="w"> </span><span class="nx">paths</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">listUserPhotos</span><span class="p">(</span><span class="nx">user</span><span class="p">.</span><span class="nx">id</span><span class="p">);</span><span class="w">          </span><span class="c1">// {userId}/ 아래 전부</span>
+<span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="nx">paths</span><span class="p">.</span><span class="nx">length</span><span class="p">)</span><span class="w"> </span><span class="k">await</span><span class="w"> </span><span class="nx">admin</span><span class="p">.</span><span class="nx">storage</span><span class="p">.</span><span class="kr">from</span><span class="p">(</span><span class="s2">"quest-photos"</span><span class="p">).</span><span class="nx">remove</span><span class="p">(</span><span class="nx">paths</span><span class="p">);</span>
+<span class="k">await</span><span class="w"> </span><span class="nx">admin</span><span class="p">.</span><span class="nx">auth</span><span class="p">.</span><span class="nx">admin</span><span class="p">.</span><span class="nx">deleteUser</span><span class="p">(</span><span class="nx">user</span><span class="p">.</span><span class="nx">id</span><span class="p">);</span><span class="w">           </span><span class="c1">// FK CASCADE로 나머지 정리</span>
+</code></pre></div>
+
+<p><code>deleteUser</code>가 실패하지 않으려면 외래키가 정리되어 있어야 합니다. <code>011</code>에서 <code>auth.users</code>와 <code>profiles</code>를 참조하는 외래키 16개의 <code>ON DELETE CASCADE</code>/<code>SET NULL</code>을 점검했습니다. 이게 빠져 있으면 삭제가 막히거나 고아 행이 남는데, 두 경우 모두 "탈퇴가 안 된 것처럼 보이는" 상태가 됩니다.</p>
+<h3>고지 문서도 코드처럼 관리합니다</h3>
+<p><code>/legal/terms</code>, <code>/legal/privacy</code>, <code>/legal/location</code> 세 문서를 두고, 코드 변경과 같이 갱신합니다.</p>
+<ul>
+<li><strong>국외 이전</strong>(제28조의8): 어떤 항목이 어느 리전으로 가는지 표로</li>
+<li><strong>아동 보호</strong>(제22조의2): 만 14세 미만 처리 제한</li>
+<li><strong>암호화</strong>(제29조): 어떤 항목을 어떤 방식으로 암호화하는지</li>
+<li><strong>보호책임자</strong>: 연락 창구</li>
+</ul>
+<p>여기서 하나 조심한 게 있습니다. 저장소가 공개라서 실제 담당자 이메일을 코드에 넣으면 스팸 수집 대상이 됩니다. 그래서 기본값만 두고 배포 환경변수(<code>NEXT_PUBLIC_PRIVACY_CONTACT_EMAIL</code>)로 주입합니다. 처리방침 링크는 계정 모달과 단축키 도움말에 상시 노출합니다. 가입 화면에서만 보이면, 나중에 찾을 때 못 찾습니다.</p>
+<h2>5. 정리 — 남은 판단 다섯 개</h2>
+<ul>
+<li><strong>"돌아간다"와 "안전하다"는 다른 테스트가 필요합니다.</strong> 기능 테스트 111개를 통과한 코드에서 감사로 High 3건이 나왔습니다. 정상 경로만 밟는 테스트는 공격 경로를 검사하지 않습니다.</li>
+<li><strong>권한은 UI가 아니라 DB에 둡니다.</strong> 버튼을 숨기는 건 UX이고, <code>REVOKE</code>와 RLS와 트리거가 보안입니다. 클라이언트 코드는 언제든 바뀔 수 있습니다.</li>
+<li><strong>평문 컬럼을 지우는 일이 암호화만큼 중요합니다.</strong> 암호문을 옆에 두고 평문을 남기면, 그 평문이 새는 모든 경로(콘솔·백업·로그)가 그대로 구멍입니다.</li>
+<li><strong>게이트는 하나로 충분하지 않습니다.</strong> 클라이언트·서버·DB 3중으로 걸어 두면, 코드 두 곳에서 같은 실수를 해야 사고가 납니다.</li>
+<li><strong>수집하지 않는 게 가장 강한 보호입니다.</strong> 게스트 집 주소를 서버에서 거절한 건 구현이 귀찮아서가 아니라, 보관하지 않으면 유출될 것도 없기 때문입니다.</li>
+</ul>
+<h2>남은 숙제</h2>
+<ul>
+<li><strong>Rate Limit을 인메모리에서 꺼내기.</strong> 지금은 프로세스 메모리 기반이라 인스턴스가 늘어나면 한도가 인스턴스 수만큼 늘어납니다. Redis(Upstash)로 옮기는 게 다음 단계입니다.</li>
+<li><strong>키 회전 절차 문서화.</strong> <code>enc:v2:</code> 이중 읽기 → 백그라운드 재암호화 → 구 키 폐기 순서를 런북으로 남겨야 합니다.</li>
+<li><strong>의존성 검사 자동화.</strong> <code>npm audit</code>과 패키지 이름 사칭(slopsquatting) 확인은 아직 손으로 합니다. CI에 넣어야 합니다.</li>
+<li><strong>Storage 고아 파일 정리.</strong> DB 행이 지워졌는데 파일이 남는 경우를 주기적으로 훑어야 합니다.</li>
+<li><strong>실제 침투 테스트.</strong> 지금까지는 코드 감사와 자체 검증입니다. 밖에서 두드려 보는 단계가 남았습니다.</li>
+</ul>
+<p>보안은 기능처럼 "완료"가 되는 지점이 없습니다. 그래서 이번에 남긴 건 체크리스트가 아니라 <strong>경계</strong>입니다. 어디까지가 서버 책임이고, 어디부터가 DB가 마지막으로 막아 주는지 정해 두면, 다음 기능을 붙일 때 어느 쪽을 손봐야 하는지 헷갈리지 않습니다.</p>
+    </div>
+    
+    <p class="ai-note">커밋 기록과 메모를 바탕으로 자동으로 정리한 글입니다. 서술이 실제와 다를 수 있습니다.</p>
+    <nav class="post-nav"><span></span><a class="nav-prev" href="../../posts/2026-12-12-multi-agent-token-optimization/"><span>이전 글</span>에이전트가 할 일 없이 깨어날 때 — 구조를 바꾸지 않고 토큰 낭비 줄이기</a></nav>
+  </article>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>mingging27 · <a href="../../feed.xml">RSS</a> · <a href="https://github.com/mingging27">GitHub</a></p>
+    <p class="muted">GitHub Pages 와 Actions 로 돌아갑니다. 광고·추적 스크립트 없음.</p>
+  </div>
+</footer>
+<script src="../../static/app.js" defer></script>
+</body>
+</html>

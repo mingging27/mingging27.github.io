@@ -5,8 +5,15 @@
     <link>https://mingging27.github.io/</link>
     <description>ESP32, 보안, 자동화를 만들면서 정리한 기술 노트. 커밋에서 나온 트러블슈팅과 교안 밖에서 따로 파본 개념을 같은 형식으로 씁니다.</description>
     <language>ko</language>
-    <lastBuildDate>Sat, 12 Dec 2026 07:10:00 +0900</lastBuildDate>
+    <lastBuildDate>Sat, 12 Dec 2026 12:10:00 +0900</lastBuildDate>
     <atom:link href="https://mingging27.github.io/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>배포 직전에 다시 연 보안 점검 — 경제 무결성부터 PII 암호화까지</title>
+      <link>https://mingging27.github.io/posts/2026-12-12-lbs-security-pii-encryption-hardening/</link>
+      <guid isPermaLink="true">https://mingging27.github.io/posts/2026-12-12-lbs-security-pii-encryption-hardening/</guid>
+      <pubDate>Sat, 12 Dec 2026 12:10:00 +0900</pubDate>
+      <description>기능 구현을 끝낸 LBS 서비스에서 &quot;돌아가는 것&quot;과 &quot;안전한 것&quot;을 분리해 점검한 기록입니다. 원자적 골드 RPC와 테이블 쓰기 잠금, 매직 바이트 업로드 검증과 Private Storage, AES-256-GCM으로 집 주소·행동반경·사적 대화를 암호화한 방식, 그리고 만 14세 확인·게스트 로컬 전용·30일 자동 파기까지 개인정보보호법 대응을 정리했습니다.</description>
+    </item>
     <item>
       <title>에이전트가 할 일 없이 깨어날 때 — 구조를 바꾸지 않고 토큰 낭비 줄이기</title>
       <link>https://mingging27.github.io/posts/2026-12-12-multi-agent-token-optimization/</link>
