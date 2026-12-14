@@ -53,10 +53,18 @@
       <span class="sr-only">글 검색</span>
       <input id="post-search" type="search" placeholder="제목·요약·태그로 찾기 ( / )" autocomplete="off">
     </label>
-    <div class="tag-bar"><a class="pill" href="/tags/%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85/">#트러블슈팅 <span class="count">3</span></a><a class="pill" href="/tags/AI%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8/">#AI에이전트 <span class="count">2</span></a><a class="pill" href="/tags/NextJS/">#NextJS <span class="count">2</span></a><a class="pill" href="/tags/Supabase/">#Supabase <span class="count">2</span></a><a class="pill" href="/tags/%EB%B3%B4%EC%95%88/">#보안 <span class="count">2</span></a><a class="pill" href="/tags/%EC%9E%90%EB%8F%99%ED%99%94/">#자동화 <span class="count">2</span></a><a class="pill" href="/tags/BLE/">#BLE <span class="count">1</span></a><a class="pill" href="/tags/ESP32/">#ESP32 <span class="count">1</span></a><a class="pill" href="/tags/iOS/">#iOS <span class="count">1</span></a><a class="pill" href="/tags/%EA%B0%9C%EC%9D%B8%EC%A0%95%EB%B3%B4%EB%B3%B4%ED%98%B8/">#개인정보보호 <span class="count">1</span></a><a class="pill" href="/tags/%EB%84%A4%ED%8A%B8%EC%9B%8C%ED%81%AC/">#네트워크 <span class="count">1</span></a><a class="pill" href="/tags/%EB%94%A5%EB%8B%A4%EC%9D%B4%EB%B8%8C/">#딥다이브 <span class="count">1</span></a><a class="pill" href="/tags/%EC%95%84%ED%82%A4%ED%85%8D%EC%B2%98/">#아키텍처 <span class="count">1</span></a><a class="pill" href="/tags/%EC%9D%B8%EC%A6%9D/">#인증 <span class="count">1</span></a><a class="pill" href="/tags/%EC%B5%9C%EC%A0%81%ED%99%94/">#최적화 <span class="count">1</span></a><a class="pill" href="/tags/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8/">#프로젝트 <span class="count">1</span></a></div>
+    <div class="tag-bar"><a class="pill" href="/tags/%EB%B3%B4%EC%95%88/">#보안 <span class="count">3</span></a><a class="pill" href="/tags/%ED%8A%B8%EB%9F%AC%EB%B8%94%EC%8A%88%ED%8C%85/">#트러블슈팅 <span class="count">3</span></a><a class="pill" href="/tags/AI%EC%97%90%EC%9D%B4%EC%A0%84%ED%8A%B8/">#AI에이전트 <span class="count">2</span></a><a class="pill" href="/tags/NextJS/">#NextJS <span class="count">2</span></a><a class="pill" href="/tags/Supabase/">#Supabase <span class="count">2</span></a><a class="pill" href="/tags/%EC%95%84%ED%82%A4%ED%85%8D%EC%B2%98/">#아키텍처 <span class="count">2</span></a><a class="pill" href="/tags/%EC%9E%90%EB%8F%99%ED%99%94/">#자동화 <span class="count">2</span></a><a class="pill" href="/tags/BLE/">#BLE <span class="count">1</span></a><a class="pill" href="/tags/ESP32/">#ESP32 <span class="count">1</span></a><a class="pill" href="/tags/iOS/">#iOS <span class="count">1</span></a><a class="pill" href="/tags/%EA%B0%9C%EC%9D%B8%EC%A0%95%EB%B3%B4%EB%B3%B4%ED%98%B8/">#개인정보보호 <span class="count">1</span></a><a class="pill" href="/tags/%EA%B2%B0%EC%A0%9C/">#결제 <span class="count">1</span></a><a class="pill" href="/tags/%EB%84%A4%ED%8A%B8%EC%9B%8C%ED%81%AC/">#네트워크 <span class="count">1</span></a><a class="pill" href="/tags/%EB%94%A5%EB%8B%A4%EC%9D%B4%EB%B8%8C/">#딥다이브 <span class="count">1</span></a><a class="pill" href="/tags/%EC%84%9C%EB%B2%84%EB%A6%AC%EC%8A%A4/">#서버리스 <span class="count">1</span></a><a class="pill" href="/tags/%EC%9D%B8%EC%A6%9D/">#인증 <span class="count">1</span></a><a class="pill" href="/tags/%EC%B5%9C%EC%A0%81%ED%99%94/">#최적화 <span class="count">1</span></a><a class="pill" href="/tags/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8/">#프로젝트 <span class="count">1</span></a></div>
   </section>
 
   <ol class="post-list" id="post-list">
+      <li class="post-row" data-search="유료 리포트를 정적 사이트로 팔 때 — 결제 게이트를 fail-closed로 설계한 기록 정적 html과 서버리스 함수 하나로 유료 리포트를 파는 구조에서, 결제 후 돌아온 url을 증거로 쓰지 않고 결제사 api로 되짚어 검증하는 게이트를 설계한 기록입니다. 클라이언트 설정 동결, 성공 상태와 상품 id 두 겹 대조로 저가 결제의 고가 리포트 우회 차단, 환경변수 미설정 시 503 fail-closed, 그리고 생년월일을 서버·로그·브라우저 영구저장소에 남기지 않는 무저장 구조까지 정리했습니다. 서버리스 결제 보안 아키텍처">
+        <a class="row-link" href="/posts/2026-12-15-serverless-payment-gate-fail-closed/">
+          <div class="row-meta"><time datetime="2026-12-15T05:20:00+09:00">2026. 12. 15.</time><span aria-hidden="true">·</span><span>16분</span></div>
+          <h2 class="row-title">유료 리포트를 정적 사이트로 팔 때 — 결제 게이트를 Fail-Closed로 설계한 기록</h2>
+          <p class="row-summary">정적 HTML과 서버리스 함수 하나로 유료 리포트를 파는 구조에서, 결제 후 돌아온 URL을 증거로 쓰지 않고 결제사 API로 되짚어 검증하는 게이트를 설계한 기록입니다. 클라이언트 설정 동결, 성공 상태와 상품 ID 두 겹 대조로 저가 결제의 고가 리포트 우회 차단, 환경변수 미설정 시 503 fail-closed, 그리고 생년월일을 서버·로그·브라우저 영구저장소에 남기지 않는 무저장 구조까지 정리했습니다.</p>
+          <div class="tags"><span class="pill">#서버리스</span><span class="pill">#결제</span><span class="pill">#보안</span><span class="pill">#아키텍처</span></div>
+        </a>
+      </li>
       <li class="post-row" data-search="배포 직전에 다시 연 보안 점검 — 경제 무결성부터 pii 암호화까지 기능 구현을 끝낸 lbs 서비스에서 &quot;돌아가는 것&quot;과 &quot;안전한 것&quot;을 분리해 점검한 기록입니다. 원자적 골드 rpc와 테이블 쓰기 잠금, 매직 바이트 업로드 검증과 private storage, aes-256-gcm으로 집 주소·행동반경·사적 대화를 암호화한 방식, 그리고 만 14세 확인·게스트 로컬 전용·30일 자동 파기까지 개인정보보호법 대응을 정리했습니다. 보안 supabase nextjs 개인정보보호">
         <a class="row-link" href="/posts/2026-12-12-lbs-security-pii-encryption-hardening/">
           <div class="row-meta"><time datetime="2026-12-12T12:10:00+09:00">2026. 12. 12.</time><span aria-hidden="true">·</span><span>20분</span></div>
@@ -115,7 +123,7 @@
       </li>
   </ol>
   <p class="empty" id="empty" hidden>해당하는 글이 없습니다.</p>
-  <p class="list-foot">글 7개 · <a href="feed.xml">RSS로 구독</a></p>
+  <p class="list-foot">글 8개 · <a href="feed.xml">RSS로 구독</a></p>
 
 </main>
 <footer class="site-footer">

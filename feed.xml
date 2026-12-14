@@ -5,8 +5,15 @@
     <link>https://mingging27.github.io/</link>
     <description>ESP32, 보안, 자동화를 만들면서 정리한 기술 노트. 커밋에서 나온 트러블슈팅과 교안 밖에서 따로 파본 개념을 같은 형식으로 씁니다.</description>
     <language>ko</language>
-    <lastBuildDate>Sat, 12 Dec 2026 12:10:00 +0900</lastBuildDate>
+    <lastBuildDate>Tue, 15 Dec 2026 05:20:00 +0900</lastBuildDate>
     <atom:link href="https://mingging27.github.io/feed.xml" rel="self" type="application/rss+xml"/>
+    <item>
+      <title>유료 리포트를 정적 사이트로 팔 때 — 결제 게이트를 Fail-Closed로 설계한 기록</title>
+      <link>https://mingging27.github.io/posts/2026-12-15-serverless-payment-gate-fail-closed/</link>
+      <guid isPermaLink="true">https://mingging27.github.io/posts/2026-12-15-serverless-payment-gate-fail-closed/</guid>
+      <pubDate>Tue, 15 Dec 2026 05:20:00 +0900</pubDate>
+      <description>정적 HTML과 서버리스 함수 하나로 유료 리포트를 파는 구조에서, 결제 후 돌아온 URL을 증거로 쓰지 않고 결제사 API로 되짚어 검증하는 게이트를 설계한 기록입니다. 클라이언트 설정 동결, 성공 상태와 상품 ID 두 겹 대조로 저가 결제의 고가 리포트 우회 차단, 환경변수 미설정 시 503 fail-closed, 그리고 생년월일을 서버·로그·브라우저 영구저장소에 남기지 않는 무저장 구조까지 정리했습니다.</description>
+    </item>
     <item>
       <title>배포 직전에 다시 연 보안 점검 — 경제 무결성부터 PII 암호화까지</title>
       <link>https://mingging27.github.io/posts/2026-12-12-lbs-security-pii-encryption-hardening/</link>
