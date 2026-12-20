@@ -22,6 +22,10 @@ ai_assisted: false
 
 그 후 Figma를 통해 앱의 UI/UX 디자인을 진행했다.
 
+![figma 일부 (내가 디자인한 부분만)](/static/images/club-hackathon/02.png)
+
+*figma 일부 (내가 디자인한 부분만)*
+
 전에 하던 동아리에서는 기획과 디자인을 전담하는 기획/디자인 파트 팀원이 따로 있었는데, 직접 기획 및 디자인을 하려고 하니 생각보다 어려웠다. 특히... 디자인을 우리가 평소에 사용하는 웹/앱처럼 하고 싶었으나 결과물이 조금 어설퍼서 아쉬웠다. 앞으로 웹/앱을 사용할 때 UI/UX 디자인에도 조금 관심을 가져야겠다고 느꼈다.
 
 ### 8-9일 중간 발표회 준비
@@ -68,6 +72,6 @@ ai_assisted: false
 
 ---
 
-*2025년 3월 3일에 [네이버 블로그](https://blog.naver.com/viva-1a-vida)에 올린 글을 옮겨 왔습니다.*
+*2025년 3월 3일에 [네이버 블로그](https://blog.naver.com/viva-1a-vida/223782165987)에 올린 글을 옮겨 왔습니다.*
 
 관련 저장소: [mingging27/only3days-mission-challenge](https://github.com/mingging27/only3days-mission-challenge)

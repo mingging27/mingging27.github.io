@@ -53,6 +53,8 @@ ai_assisted: false
 - V (View) : 화면 (템플릿 엔진 → 변수를 삽입해 사용자에게 보여줄 페이지 생성)
 - C (Controller) : 클라이언트 요청 처리 (요청을 받고, 처리 후 결과를 View에 전달)
 
+![MVC 패턴 구조: 클라이언트 요청과 응답, 서버 안의 컨트롤러·뷰·모델](/static/images/springboot-5days/day1-mvc.jpg)
+
 → 클라이언트 요청 → Controller → Model 처리 → View 응답
 
 ### View (뷰 템플릿)
@@ -1116,6 +1118,10 @@ public User create(UserForm dto) {
 
 여기서 '엔티티에 id를 자동 부여하는 @GeneratedValue 붙였으니까 엔티티 객체를 생성하면 id가 자동으로 들어가서, toEntity() 이후에 id null 체크해도 그게 DB에서 생성된 건지, 사용자가 조작한 건지 구분 못하는 거 아닌가? DTO 상태에서 id를 확인해야하는 거 아냐?'라는 의문이 생겨 찾아봤습니다...
 
+![엔티티 생성 직후 id 확인 코드](/static/images/springboot-5days/day4-create.png)
+
+![로그 출력: Article Entity의 id=null](/static/images/springboot-5days/day4-log.png)
+
 **@GeneratedValue(strategy = GenerationType.IDENTITY) 는 새로운 엔티티 객체를 생성할 때가 아닌, DB에 insert할 때에 id를 채워주기 때문에 엔티티 생성 직후에는 id값이 null인 것을 확인할 수 있었습니다.**
 
 즉, DTO→엔티티 변환 직후 id값이 존재 = 클라이언트로부터 전달받은 dto에 id 값이 존재. 따라서, null로 바꿔주면 된다!
@@ -1902,6 +1908,6 @@ HTML, CSS, JS (프론트엔트) 관련 내용이 대부분이라 학습은 했�
 
 > 참고: 《코딩 자율학습 스프링 부트 3 자바 백엔드 개발 입문》(저자: 홍팍)
 
-*2025년 8월 28일부터 9월 1일까지 [네이버 블로그](https://blog.naver.com/viva-1a-vida)에 하루 한 편씩 올린 글을 한 편으로 묶어 옮겨 왔습니다.*
+*2025년 8월 28일부터 9월 1일까지 네이버 블로그에 하루 한 편씩 올린 글을 한 편으로 묶어 옮겨 왔습니다. 원문: [1일차](https://blog.naver.com/viva-1a-vida/223987123251) · [2일차](https://blog.naver.com/viva-1a-vida/223988085810) · [3일차](https://blog.naver.com/viva-1a-vida/223989259088) · [4일차](https://blog.naver.com/viva-1a-vida/223990272040) · [5일차](https://blog.naver.com/viva-1a-vida/223991384808)*
 
 관련 저장소: [mingging27/springboot_study](https://github.com/mingging27/springboot_study)

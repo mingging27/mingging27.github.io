@@ -44,7 +44,7 @@ ai_assisted: false
 
 **회원가입 / 로그인**
 
-![이력서 생성 페이지](/static/images/125-project/02.png)
+![이력서 생성 페이지](/static/images/125-project/02.jpg)
 
 ![이력서 생성 페이지](/static/images/125-project/03.png)
 
@@ -322,6 +322,6 @@ AI 분석 구성이 바뀌면서 디자인도 통일시켰어!
 
 ---
 
-*2025년 8월 24일에 [네이버 블로그](https://blog.naver.com/viva-1a-vida)에 올린 글을 옮겨 왔습니다.*
+*2025년 8월 24일에 [네이버 블로그](https://blog.naver.com/viva-1a-vida/223981632455)에 올린 글을 옮겨 왔습니다.*
 
 관련 저장소: [mingging27/125-ai-career-platform](https://github.com/mingging27/125-ai-career-platform)
