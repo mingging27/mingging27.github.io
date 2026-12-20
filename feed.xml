@@ -42,5 +42,26 @@
       <pubDate>Sat, 12 Dec 2026 06:20:00 +0900</pubDate>
       <description>로컬 크론과 클라우드 예약, 두 AI 에이전트가 서로를 직접 호출하지 않고 Google Docs의 상태 태그만 보고 이어서 일하게 만든 카드뉴스 제작 구조입니다. 추가 API 비용 없이 돌린 방법과 안전장치를 정리했습니다.</description>
     </item>
+    <item>
+      <title>스프링부트 5일 학습 정리 (웹 서비스 동작 원리 ~ 댓글 REST API)</title>
+      <link>https://mingging27.github.io/posts/2025-09-01-springboot-5days/</link>
+      <guid isPermaLink="true">https://mingging27.github.io/posts/2025-09-01-springboot-5days/</guid>
+      <pubDate>Mon, 01 Sep 2025 19:04:00 +0900</pubDate>
+      <description>《코딩 자율학습 스프링 부트 3》로 5일 동안 공부한 내용을 한 편으로 묶었습니다. MVC와 Mustache 뷰, 폼 데이터와 JPA, 리다이렉트와 REST API, 서비스 계층과 트랜잭션·테스트 코드, 댓글 CRUD API까지 날짜별로 정리했습니다.</description>
+    </item>
+    <item>
+      <title>정규 프로젝트 후기</title>
+      <link>https://mingging27.github.io/posts/2025-08-24-125-project-review/</link>
+      <guid isPermaLink="true">https://mingging27.github.io/posts/2025-08-24-125-project-review/</guid>
+      <pubDate>Sun, 24 Aug 2025 17:35:00 +0900</pubDate>
+      <description>경력 단절 중장년층을 위한 일자리 플랫폼 &quot;일이요(125)!&quot;에서 프론트엔드를 맡아 React, styled-components, Axios로 화면을 만들고 API를 연동한 과정과, 멀티 스텝 이력서 폼·스크랩 오류 수정 등 개발하면서 겪은 일을 정리했습니다.</description>
+    </item>
+    <item>
+      <title>동아리 해커톤 후기</title>
+      <link>https://mingging27.github.io/posts/2025-03-03-club-hackathon-review/</link>
+      <guid isPermaLink="true">https://mingging27.github.io/posts/2025-03-03-club-hackathon-review/</guid>
+      <pubDate>Mon, 03 Mar 2025 19:19:00 +0900</pubDate>
+      <description>동아리에서 보름 동안 진행한 해커톤에 프론트엔드로 참여했습니다. 목표를 입력하면 3일간 챌린지를 기록하는 서비스를 기획·디자인하고, 처음으로 API 연동을 끝까지 마치고 시연 발표까지 맡은 과정을 정리했습니다.</description>
+    </item>
   </channel>
 </rss>

@@ -1,0 +1,1942 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>스프링부트 5일 학습 정리 (웹 서비스 동작 원리 ~ 댓글 REST API) · mingging27.log</title>
+<meta name="description" content="《코딩 자율학습 스프링 부트 3》로 5일 동안 공부한 내용을 한 편으로 묶었습니다. MVC와 Mustache 뷰, 폼 데이터와 JPA, 리다이렉트와 REST API, 서비스 계층과 트랜잭션·테스트 코드, 댓글 CRUD API까지 날짜별로 정리했습니다.">
+<meta name="author" content="mingging27">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101112" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="스프링부트 5일 학습 정리 (웹 서비스 동작 원리 ~ 댓글 REST API) · mingging27.log">
+<meta property="og:description" content="《코딩 자율학습 스프링 부트 3》로 5일 동안 공부한 내용을 한 편으로 묶었습니다. MVC와 Mustache 뷰, 폼 데이터와 JPA, 리다이렉트와 REST API, 서비스 계층과 트랜잭션·테스트 코드, 댓글 CRUD API까지 날짜별로 정리했습니다.">
+<meta property="og:url" content="https://mingging27.github.io/posts/2025-09-01-springboot-5days/">
+<meta property="og:site_name" content="mingging27.log">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://mingging27.github.io/posts/2025-09-01-springboot-5days/">
+<link rel="alternate" type="application/rss+xml" title="mingging27.log" href="../../feed.xml">
+<link rel="stylesheet" href="../../static/style.css">
+<link rel="stylesheet" href="../../static/code.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f6f5c'/%3E%3Cpath d='M9 22V10h3.2l3.8 7 3.8-7H23v12h-2.6v-7.6L17 21h-2l-3.4-6.6V22z' fill='%23fff'/%3E%3C/svg%3E">
+<script>
+(function () {
+  try {
+    var saved = localStorage.getItem("theme");
+    var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = saved || (dark ? "dark" : "light");
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../../">mingging27.log</a>
+    <nav class="nav">
+      <a href="../../">글</a>
+      <a href="../../tags/">태그</a>
+      <a href="../../feed.xml">RSS</a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="테마 바꾸기"></button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <article class="post">
+    <a class="back" href="../../">← 글 목록</a>
+    <header class="post-header">
+      <h1>스프링부트 5일 학습 정리 (웹 서비스 동작 원리 ~ 댓글 REST API)</h1>
+      <div class="post-meta"><time datetime="2025-09-01T19:04:00+09:00">2025. 09. 01.</time><span>32분</span></div>
+      <div class="tags"><a class="pill" href="../../tags/%EC%8A%A4%ED%94%84%EB%A7%81%EB%B6%80%ED%8A%B8/">#스프링부트</a><a class="pill" href="../../tags/JPA/">#JPA</a><a class="pill" href="../../tags/REST%20API/">#REST API</a><a class="pill" href="../../tags/%EB%B0%B1%EC%97%94%EB%93%9C/">#백엔드</a><a class="pill" href="../../tags/%EC%8A%A4%ED%84%B0%EB%94%94/">#스터디</a></div>
+    </header>
+    <div class="prose">
+<h2>1일차: 웹 서비스 동작 원리 ~ 뷰 레이아웃 적용</h2>
+<p><em>2025.8.28</em></p>
+<h3>클라이언트 - 서버 구조</h3>
+<p><strong>클라이언트가 서버에 요청(Request)을 보내면, 서버는 그 요청에 맞는 응답(Response)을 보냄</strong></p>
+<p><strong>클라이언트(Client)</strong></p>
+<ul>
+<li>서비스를 이용하는 프로그램 / 컴퓨터 (= 웹 브라우저)</li>
+</ul>
+<p><strong>서버(Server)</strong></p>
+<ul>
+<li>서비스를 제공하는 프로그램 / 컴퓨터 (= 스프링 부트)</li>
+<li>실행 중인 서버여야만 응답 가능, 서버가 꺼져 있으면 → "연결할 수 없습니다" 에러 발생</li>
+</ul>
+<p><strong>ProjectApp 실행 시 콘솔에 뜨는 'Tomcat started on port(s): 8080'</strong></p>
+<p><strong>→ 내장 톰캣 서버가 8080번 포트에서 실행 중임을 의미</strong></p>
+<h3>localhost:8080/index.html 의미</h3>
+<p><strong>localhost</strong></p>
+<ul>
+<li>내 컴퓨터(로컬) = IP 주소 127.0.0.1</li>
+</ul>
+<p><strong>8080</strong></p>
+<ul>
+<li>포트 번호 (프로그램이 사용하는 통신 창구)</li>
+<li>현재는 톰캣 서버가 8080번 포트에서 실행 중</li>
+</ul>
+<p><strong>index.html</strong></p>
+<ul>
+<li>클라이언트가 서버에 요청하는 파일</li>
+<li>서버는 src/main/resources/static 경로에서 해당 파일을 찾아 반환</li>
+</ul>
+<p><strong>→ 내 컴퓨터에서 8080번 포트로 실행 중인 서버에 index.html 파일을 요청하는 것</strong></p>
+<h3>MVC 패턴</h3>
+<p><strong>웹 애플리케이션을 역할에 따라 세 부분으로 나누는 기법</strong></p>
+<ul>
+<li>M (Model) : 데이터 관리 (DB와 연결, 데이터 저장·전달 담당)</li>
+<li>V (View) : 화면 (템플릿 엔진 → 변수를 삽입해 사용자에게 보여줄 페이지 생성)</li>
+<li>C (Controller) : 클라이언트 요청 처리 (요청을 받고, 처리 후 결과를 View에 전달)</li>
+</ul>
+<p><img alt="MVC 패턴 구조: 클라이언트 요청과 응답, 서버 안의 컨트롤러·뷰·모델" src="/static/images/springboot-5days/day1-mvc.jpg" /></p>
+<p>→ 클라이언트 요청 → Controller → Model 처리 → View 응답</p>
+<h3>View (뷰 템플릿)</h3>
+<ul>
+<li>실습에서는 Mustache 엔진 사용</li>
+<li>위치: src/main/resources/templates</li>
+<li>생성: New &gt; File &gt; hello.mustache</li>
+<li>Mustache는 HTML 형식 + 변수 삽입 가능</li>
+</ul>
+<p>예시: hello.mustache</p>
+<div class="highlight"><pre><span></span><code><span class="cp">&lt;!DOCTYPE html&gt;</span>
+<span class="p">&lt;</span><span class="nt">html</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">head</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">meta</span> <span class="na">charset</span><span class="o">=</span><span class="s">"UTF-8"</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">title</span><span class="p">&gt;</span>Hello<span class="p">&lt;/</span><span class="nt">title</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">head</span><span class="p">&gt;</span>
+<span class="p">&lt;</span><span class="nt">body</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span>Hello, {{username}}!<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">body</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">html</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<h3>Controller (컨트롤러)</h3>
+<ul>
+<li>위치: src/main/java/com/example/myapp/controller</li>
+<li>생성:<ul>
+<li>(패키지 생성) New &gt; Package &gt; com.example.myapp.controller</li>
+<li>(컨트롤러 생성) New &gt; Java Class &gt; MyController (확장자: java)</li>
+</ul>
+</li>
+<li>이름 규칙: ~Controller 로 끝나게 작성
+1. @Controller 어노테이션: 이 클래스가 컨트롤러임을 선언 (Spring이 자동 인식)</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="nd">@Controller</span>
+</code></pre></div>
+
+<p>2. 메서드 작성 후 return문 추가 -&gt; 뷰 템플릿(.mustache) 파일 반환</p>
+<div class="highlight"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">greetUser</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="s">"welcome"</span><span class="p">;</span><span class="w"> </span><span class="c1">//반환값으로 파일 이름만</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p>3. @GetMapping("url") -&gt; 특정 URL 요청을 처리</p>
+<div class="highlight"><pre><span></span><code><span class="nd">@GetMapping</span><span class="p">(</span><span class="s">"/welcome"</span><span class="p">)</span><span class="w"> </span><span class="c1">//localhost:8080/bye로 접속 시 return 이후 나오는 파일 반환</span>
+</code></pre></div>
+
+<h3>Model (데이터 전달)</h3>
+<ul>
+<li>컨트롤러 메서드의 매개변수로 Model 객체 사용</li>
+<li>model.addAttribute("변수명", 변수값) 으로 데이터 등록</li>
+<li>뷰 템플릿에서는 {{변수명}} 으로 값 출력</li>
+</ul>
+<p>→ 컨트롤러에서 등록한 데이터를 View에서 활용할 수 있음</p>
+<p><strong>실습 코드</strong></p>
+<div class="highlight"><pre><span></span><code><span class="kn">package</span><span class="w"> </span><span class="nn">com.example.firstproject.controller</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.springframework.stereotype.Controller</span><span class="p">;</span><span class="w"> </span><span class="c1">//@Controller 선언 시, 자동으로 임포트</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.springframework.web.bind.annotation.GetMapping</span><span class="p">;</span><span class="w"> </span><span class="c1">//@GetMapping 선언 시, 자동으로 임포트</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">org.springframework.ui.Model</span><span class="p">;</span><span class="w"> </span><span class="c1">//Model 타입의 model 선언 시, 자동 임포트</span>
+<span class="nd">@Controller</span><span class="w"> </span><span class="c1">// 이 클래스가 컨트롤러임을 선언</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">UserController</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@GetMapping</span><span class="p">(</span><span class="s">"/welcome"</span><span class="p">)</span><span class="w"> </span><span class="c1">//url 설정, 세미콜론 X</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">greetUser</span><span class="p">(</span><span class="n">Model</span><span class="w"> </span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">model</span><span class="p">.</span><span class="na">addAttribute</span><span class="p">(</span><span class="s">"username"</span><span class="p">,</span><span class="w"> </span><span class="s">"viv"</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="s">"welcome"</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="nd">@GetMapping</span><span class="p">(</span><span class="s">"/farewell"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">farewellUser</span><span class="p">(</span><span class="n">Model</span><span class="w"> </span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="c1">//모델 객체를 메서드마다 각각 선언</span>
+<span class="w">        </span><span class="c1">//변수를 이용하려면 이 페이지를 반환하는 컨트롤러의 메서드에 변수 등록 필요</span>
+<span class="w">        </span><span class="n">model</span><span class="p">.</span><span class="na">addAttribute</span><span class="p">(</span><span class="s">"username"</span><span class="p">,</span><span class="w"> </span><span class="s">"viv"</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="s">"farewell"</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>+ 한글 깨짐 해결</strong></p>
+<ul>
+<li>application.properties 파일에 아래 설정 추가</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="na">server.servlet.encoding.force</span><span class="o">=</span><span class="s">true //서버가 응답을 보낼 때 UTF-8 인코딩을 강제 적용 → 한글이 깨지지 않음</span>
+</code></pre></div>
+
+<h3>레이아웃(Layout)</h3>
+<ul>
+<li>화면에 요소를 배치하는 것</li>
+<li>예: 헤더-푸터 레이아웃 (가장 기본적)<ul>
+<li>헤더(Header, 네비게이션 바)</li>
+<li>콘텐츠(Content, 핵심 내용)</li>
+<li>푸터(Footer, 사이트 정보)</li>
+</ul>
+</li>
+</ul>
+<h4>부트스트랩(Bootstrap) 활용</h4>
+<ul>
+<li>미리 작성된 CSS/JS 코드 모음을 활용해 빠르게 UI 구성 가능</li>
+<li>실습 순서</li>
+<li>
+<ol>
+<li>스타터 템플릿 사용 (부트스트랩 기본 구조)</li>
+</ol>
+</li>
+<li>
+<ol start="2">
+<li>nav바 코드 사용</li>
+</ol>
+</li>
+<li>
+<ol start="3">
+<li>footer 태그로 사이트 정보 영역 작성</li>
+</ol>
+</li>
+</ul>
+<h4>템플릿화 (중복 제거)</h4>
+<ul>
+<li>반복해서 쓰이는 코드를 하나의 틀로 만들고, 필요한 부분만 불러와 사용</li>
+<li>실습 순서</li>
+<li>
+<ol>
+<li>src/main/resources/templates/layouts 디렉터리 생성</li>
+</ol>
+</li>
+<li>
+<ol start="2">
+<li>header.mustache, footer.mustache 파일 생성</li>
+</ol>
+</li>
+<li>
+<ol start="3">
+<li>각각에 해당 코드 옮기기 (네비게이션, 푸터)</li>
+</ol>
+</li>
+<li>
+<ol start="4">
+<li>다른 머스테치 파일에서 {{ &gt;파일명 }} 으로 불러오기 (경로 포함)</li>
+</ol>
+</li>
+</ul>
+<p><strong>예시</strong></p>
+<div class="highlight"><pre><span></span><code><span class="cm">&lt;!-- greeting.mustache --&gt;</span>
+{{&gt;layouts/header}} // 같은 레벨이 아닌 경우, 경로 포함하여 작성해야 오류 X
+<span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"container"</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span>Hello, {{username}}!<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+{{&gt;layouts/footer}}
+</code></pre></div>
+
+<h2>2일차: 폼 데이터 처리 ~ 데이터 조회</h2>
+<p><em>2025.8.29</em></p>
+<h4>폼 데이터</h4>
+<ul>
+<li>HTML의 <form> 태그를 통해 웹 브라우저에서 key=value 형태로 묶여 서버로 전송되는 데이터</li>
+</ul>
+<p>→ 서버의 컨트롤러에 의해 DTO 객체에 담김 → DB에 저장</p>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">form</span> <span class="na">action</span><span class="o">=</span><span class="s">"/users/create"</span> <span class="na">method</span><span class="o">=</span><span class="s">"post"</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">input</span> <span class="na">type</span><span class="o">=</span><span class="s">"text"</span> <span class="na">name</span><span class="o">=</span><span class="s">"username"</span> <span class="na">value</span><span class="o">=</span><span class="s">"viv"</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">input</span> <span class="na">type</span><span class="o">=</span><span class="s">"number"</span> <span class="na">name</span><span class="o">=</span><span class="s">"age"</span> <span class="na">value</span><span class="o">=</span><span class="s">"27"</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">button</span> <span class="na">type</span><span class="o">=</span><span class="s">"submit"</span><span class="p">&gt;</span>제출<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<h4>입력 폼 만들기</h4>
+<p><strong>뷰 템플릿 페이지 생성 (CSS 적용은 선택 사항)</strong></p>
+<ul>
+<li>위치: templates/users/new.mustache</li>
+<li>form 태그에 action, method 속성 추가</li>
+<li>DTO 필드명과 동일한 name 속성을 지정</li>
+</ul>
+<div class="highlight"><pre><span></span><code>{{&gt;layouts/header}}
+    <span class="p">&lt;</span><span class="nt">h1</span><span class="p">&gt;</span>회원 등록<span class="p">&lt;/</span><span class="nt">h1</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">form</span> <span class="na">action</span><span class="o">=</span><span class="s">"/users/create"</span> <span class="na">method</span><span class="o">=</span><span class="s">"post"</span><span class="p">&gt;</span>
+        <span class="p">&lt;</span><span class="nt">label</span><span class="p">&gt;</span>이름<span class="p">&lt;/</span><span class="nt">label</span><span class="p">&gt;</span>
+        <span class="p">&lt;</span><span class="nt">input</span> <span class="na">type</span><span class="o">=</span><span class="s">"text"</span> <span class="na">name</span><span class="o">=</span><span class="s">"username"</span><span class="p">&gt;</span>
+        <span class="p">&lt;</span><span class="nt">label</span><span class="p">&gt;</span>나이<span class="p">&lt;/</span><span class="nt">label</span><span class="p">&gt;</span>
+        <span class="p">&lt;</span><span class="nt">input</span> <span class="na">type</span><span class="o">=</span><span class="s">"number"</span> <span class="na">name</span><span class="o">=</span><span class="s">"age"</span><span class="p">&gt;</span>
+        <span class="p">&lt;</span><span class="nt">button</span> <span class="na">type</span><span class="o">=</span><span class="s">"submit"</span><span class="p">&gt;</span>등록<span class="p">&lt;/</span><span class="nt">button</span><span class="p">&gt;</span>
+    <span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+{{&gt;layouts/footer}}
+</code></pre></div>
+
+<p><strong>컨트롤러 생성</strong></p>
+<ul>
+<li>위치: controller/UserController.java</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="nd">@Controller</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">UserController</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@GetMapping</span><span class="p">(</span><span class="s">"/users/new"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">newUserForm</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="s">"users/new"</span><span class="p">;</span><span class="w"> </span><span class="c1">// templates/users/new.mustache</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h4>폼 데이터 받기</h4>
+<h4>컨트롤러에 @PostMapping 추가</h4>
+<div class="highlight"><pre><span></span><code><span class="nd">@PostMapping</span><span class="p">(</span><span class="s">"/users/create"</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">createUser</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="s">""</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h4>DTO (Data Transfer Object)</h4>
+<ul>
+<li>위치: dto/UserForm.java</li>
+<li>DTO는 폼 데이터와 동일한 필드를 가짐</li>
+<li>전송받은 데이터를 필드에 저장하는 생성자 추가</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">UserForm</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">username</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">age</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="nf">UserForm</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">username</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">age</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">username</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">username</span><span class="p">;</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">age</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">age</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h4>폼 데이터를 DTO에 담기</h4>
+<p>컨트롤러 메서드에서 매개변수로 DTO를 받아옴</p>
+<div class="highlight"><pre><span></span><code><span class="c1">// 폼 데이터 처리</span>
+<span class="nd">@PostMapping</span><span class="p">(</span><span class="s">"/users/create"</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">createUser</span><span class="p">(</span><span class="n">UserForm</span><span class="w"> </span><span class="n">form</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="n">System</span><span class="p">.</span><span class="na">out</span><span class="p">.</span><span class="na">println</span><span class="p">(</span><span class="n">form</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="s">""</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h4>데이터베이스</h4>
+<ul>
+<li>데이터를 행과 열로 저장해 관리</li>
+<li>실습에서는 H2 DB 사용</li>
+</ul>
+<h4>JPA</h4>
+<ul>
+<li>자바로 DB에 명령을 내릴 수 있는 도구</li>
+<li>데이터를 객체 지향적으로 관리 가능</li>
+<li>도구로는 엔티티와 리파지터리가 있음</li>
+</ul>
+<h4>엔티티</h4>
+<ul>
+<li>자바 객체를 DB가 이해할 수 있게 만든 것</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="nd">@Entity</span><span class="w">  </span><span class="c1">// @Entity 어노테이션: JPA 제공, 엔티티임을 선언 &gt; 이 클래스를 기반으로 DB 테이블 생성</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">User</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Id</span>
+<span class="w">    </span><span class="nd">@GeneratedValue</span><span class="p">(</span><span class="n">strategy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">GenerationType</span><span class="p">.</span><span class="na">IDENTITY</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
+<span class="w">    </span><span class="nd">@Column</span><span class="w"> </span><span class="kd">private</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">username</span><span class="p">;</span><span class="w"> </span><span class="c1">// @Column 어노테이션 (각 변수마다 선언)</span>
+<span class="w">    </span><span class="nd">@Column</span><span class="w"> </span><span class="kd">private</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">age</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="nf">User</span><span class="p">(</span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">username</span><span class="p">,</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">age</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w">  </span><span class="c1">// 생성자 추가</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">username</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">username</span><span class="p">;</span>
+<span class="w">        </span><span class="k">this</span><span class="p">.</span><span class="na">age</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">age</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="nf">User</span><span class="p">()</span><span class="w"> </span><span class="p">{}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h4>DTO를 엔티티로 변환</h4>
+<p>UserForm에 toEntity() 추가</p>
+<div class="highlight"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="n">User</span><span class="w"> </span><span class="nf">toEntity</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">User</span><span class="p">(</span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="n">username</span><span class="p">,</span><span class="w"> </span><span class="n">age</span><span class="p">);</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h4>리포지토리</h4>
+<ul>
+<li>엔티티를 DB에 저장/관리하는 인터페이스</li>
+<li>위치: repository/UserRepository.java</li>
+<li>CrudRepository 상속 &gt; CrudRepository사 제공하는 DB에 데이터 생성/조회/수정/삭제(CRUD) 기능을 사용 가능</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="c1">// extends CrudRepository&lt;엔티티 클래스 타입, 대푯값 타입&gt;: JPA에서 제공하는 CrudRepository 상속</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">UserRepository</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">CrudRepository</span><span class="o">&lt;</span><span class="n">User</span><span class="p">,</span><span class="w"> </span><span class="n">Long</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// 기본 CRUD 기능 제공 (save, findAll, delete 등)</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h4>리포지토리로 엔티티 저장</h4>
+<p>컨트롤러에서 DTO → 엔티티 변환 → 저장</p>
+<div class="highlight"><pre><span></span><code><span class="nd">@Autowired</span>
+<span class="kd">private</span><span class="w"> </span><span class="n">UserRepository</span><span class="w"> </span><span class="n">userRepository</span><span class="p">;</span>
+<span class="nd">@PostMapping</span><span class="p">(</span><span class="s">"/users/create"</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">createUser</span><span class="p">(</span><span class="n">UserForm</span><span class="w"> </span><span class="n">form</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// 1. DTO를 엔티티로 변환</span>
+<span class="w">    </span><span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">form</span><span class="p">.</span><span class="na">toEntity</span><span class="p">();</span>
+<span class="w">    </span><span class="c1">// 2. 리파지터리로 엔티티를 DB에 저장</span>
+<span class="w">    </span><span class="n">User</span><span class="w"> </span><span class="n">saved</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">save</span><span class="p">(</span><span class="n">user</span><span class="p">);</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="s">""</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h4>DB 데이터 조회</h4>
+<p><strong>H2 DB 접속 방법</strong></p>
+<ol>
+<li>application.properties에 설정</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="na">spring.h2.console.enabled</span><span class="o">=</span><span class="s">true</span>
+</code></pre></div>
+
+<ol>
+<li>
+<p>http://localhost:8080/h2-console 접속</p>
+</li>
+<li>
+<p>JDBC URL 입력 후 Connect</p>
+</li>
+</ol>
+<p><strong>SQL 예시</strong></p>
+<div class="highlight"><pre><span></span><code><span class="k">SELECT</span><span class="w"> </span><span class="n">username</span><span class="p">,</span><span class="w"> </span><span class="n">age</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="k">USER</span><span class="p">;</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="k">USER</span><span class="p">(</span><span class="n">username</span><span class="p">,</span><span class="w"> </span><span class="n">age</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span><span class="p">(</span><span class="s1">'viv'</span><span class="p">,</span><span class="w"> </span><span class="mi">27</span><span class="p">);</span>
+</code></pre></div>
+
+<h4>데이터 이동 경로</h4>
+<p><strong>사용자 입력이 서버로 들어가 DB에 저장되기까지</strong></p>
+<h4>리팩터링</h4>
+<ul>
+<li>코드의 기능 변화 없이, 구조 / 성능 개선하는 작업</li>
+<li>실습에서는 롬복(간소화 라이브러리) 사용</li>
+</ul>
+<h4>롬복 설치</h4>
+<ul>
+<li>build.gradle 파일 dependencies에 다음 코드 추가 후 코끼리 아이콘 클릭</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="n">compileOnly</span><span class="w"> </span><span class="s1">'org.projectlombok:lombok'</span>
+<span class="n">annotationProcessor</span><span class="w"> </span><span class="s1">'org.projectlombok:lombok'</span>
+</code></pre></div>
+
+<h4>DTO 리팩터링, 엔티티 리팩터링</h4>
+<ul>
+<li>생성자 메소드 삭제 -&gt; @AllArgsConstructor 어노테이션: 클래스의 모든 필드를 매개변수로 한 생성자</li>
+<li>toString 메소드 삭제 -&gt; @ToString 어노테이션</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="kn">import</span><span class="w"> </span><span class="nn">com.example.firstproject.entity.Member</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">lombok.AllArgsConstructor</span><span class="p">;</span>
+<span class="kn">import</span><span class="w"> </span><span class="nn">lombok.ToString</span><span class="p">;</span>
+<span class="nd">@AllArgsConstructor</span><span class="w">  </span><span class="c1">// 모든 필드를 매개변수로 갖는 생성자 자동 생성</span>
+<span class="nd">@ToString</span><span class="w">  </span><span class="c1">// toString 자동 생성</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">MemberForm</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">username</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="kt">int</span><span class="w"> </span><span class="n">age</span><span class="p">;</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">User</span><span class="w"> </span><span class="nf">toEntity</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w">  </span><span class="c1">// 엔티티 변환</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">User</span><span class="w"> </span><span class="p">(</span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="n">username</span><span class="p">,</span><span class="w"> </span><span class="n">age</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h4>컨트롤러에 로그 생성</h4>
+<ul>
+<li>@Slf4j 어노테이션 추가: 로깅(프로그램 수행 과정 기록) 기능 사용</li>
+<li>기System.out.println() -&gt; log.info() 수정: form.toString(), user.tiString(), saved.toString() 기록</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="nd">@Slf4j</span><span class="w">  </span><span class="c1">// 위치 주의!!</span>
+<span class="nd">@Controller</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">MemberController</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// 중간 코드 생략</span>
+<span class="w">    </span><span class="nd">@PostMapping</span><span class="p">(</span><span class="s">"/users/create"</span><span class="p">)</span>
+<span class="w">      </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">createUser</span><span class="p">(</span><span class="n">UserForm</span><span class="w"> </span><span class="n">form</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">          </span><span class="n">log</span><span class="p">.</span><span class="na">info</span><span class="p">(</span><span class="n">form</span><span class="p">.</span><span class="na">toString</span><span class="p">());</span>
+<span class="w">          </span><span class="c1">// System.out.println(form.toString());</span>
+<span class="w">          </span><span class="c1">// 1.DTO를 엔티티로 변환</span>
+<span class="w">          </span><span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">form</span><span class="p">.</span><span class="na">toEntity</span><span class="p">();</span>
+<span class="w">          </span><span class="n">log</span><span class="p">.</span><span class="na">info</span><span class="p">(</span><span class="n">user</span><span class="p">.</span><span class="na">toString</span><span class="p">());</span>
+<span class="w">          </span><span class="c1">// System.out.println(user.toString());</span>
+<span class="w">          </span><span class="c1">// 2.리파지터리로 엔티티를 DB에 저장</span>
+<span class="w">          </span><span class="n">User</span><span class="w"> </span><span class="n">saved</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">save</span><span class="p">(</span><span class="n">user</span><span class="p">);</span>
+<span class="w">          </span><span class="n">log</span><span class="p">.</span><span class="na">info</span><span class="p">(</span><span class="n">saved</span><span class="p">.</span><span class="na">toString</span><span class="p">());</span>
+<span class="w">          </span><span class="c1">// System.out.println(saved.toString());</span>
+<span class="w">          </span><span class="k">return</span><span class="w"> </span><span class="s">""</span><span class="p">;</span>
+<span class="w">      </span><span class="p">}</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<h3>데이터 조회</h3>
+<h4>데이터 조회 과정</h4>
+<ol>
+<li>
+<p>사용자가 URL로 데이터를 요청</p>
+</li>
+<li>
+<p>서버의 컨트롤러가 해당 URL에서 필요한 데이터의 정보를 리포지터리에 전달</p>
+</li>
+<li>
+<p>리포지터리가 DB에 해당 데이터 조회 요청</p>
+</li>
+<li>
+<p>DB가 데이터를 찾아 엔티티로 반환</p>
+</li>
+<li>
+<p>반환된 엔티티는 모델을 통해 뷰 템플릿으로 전달</p>
+</li>
+<li>
+<p>사용자에게 출력</p>
+</li>
+</ol>
+<h3>단일 데이터 조회</h3>
+<h4>0. 엔티티에 기본 생성자 추가하기</h4>
+<p>스프링 JPA를 사용하기 위해서는 기본 생성자가 꼭 필요함</p>
+<p>이유: JPA가 리플렉션으로 객체를 생성할 때에 매개변수가 없는 생성자를 호출하기 때문</p>
+<div class="highlight"><pre><span></span><code><span class="n">Member</span><span class="w"> </span><span class="n">member</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">memberRepository</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">id</span><span class="p">).</span><span class="na">orElse</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+</code></pre></div>
+
+<p><strong>→ 해결: entity 파일 (User)에 @NoArgsConstructor 어노테이션 추가</strong></p>
+<div class="highlight"><pre><span></span><code><span class="nd">@NoArgsConstructor</span>
+</code></pre></div>
+
+<h4>1. URL 요청 받기</h4>
+<p>@GetMapping() 어노테이션: URL 받음 (이때, 중괄호: 변수로 사용)</p>
+<div class="highlight"><pre><span></span><code><span class="nd">@GetMapping</span><span class="p">(</span><span class="s">"/users/{id}"</span><span class="p">)</span>
+</code></pre></div>
+
+<h4>2. show() 메서드 생성</h4>
+<p>@PathVariable 어노테이션: URL로 들어온 전달값을 컨트롤러의 매개변수로 가져옴</p>
+<div class="highlight"><pre><span></span><code><span class="nd">@GetMapping</span><span class="p">(</span><span class="s">"/users/{id}"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">show</span><span class="p">(</span><span class="nd">@PathVariable</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">Model</span><span class="w"> </span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">log</span><span class="p">.</span><span class="na">info</span><span class="p">(</span><span class="s">"id="</span><span class="o">+</span><span class="n">id</span><span class="p">);</span><span class="w">  </span><span class="c1">// 받은 id 확인하는 로그</span>
+<span class="w">        </span><span class="c1">// 1. id 조회해 데이터 가져오기</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">id</span><span class="p">).</span><span class="na">orElse</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">// 2. 모델에 데이터 등록</span>
+<span class="w">        </span><span class="n">model</span><span class="p">.</span><span class="na">addAttribute</span><span class="p">(</span><span class="s">"user"</span><span class="p">,</span><span class="w"> </span><span class="n">user</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">// 3. 뷰 페이지 반환</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="s">"users/show"</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>(1) id 조회해 데이터 가져오기</strong></p>
+<ul>
+<li>findById(id) → Optional<User> 타입 반환 (Optional<T> = 값이 있을 수도, 없을 수도 있는 객체를 감싸는 컨테이너)</li>
+<li>.orElse(null) → Optional 안에 값이 있으면 그 값을 꺼내고, 없으면 null 반환. 즉, User 타입 엔티티가 있다면 해당 엔티티를 반환.</li>
+</ul>
+<p><strong>(2) 모델에 데이터 등록</strong></p>
+<p>메서드의 매개변수로 model 객체 받아와 addAttribute() 메서드로 user 객체(데이터) 등록</p>
+<p><strong>(3) 뷰 페이지 반환</strong></p>
+<p>데이터를 머스테치 파일에서 사용하기 위해서는 다음 형식으로 작성한다.</p>
+<p>객체: (시작) {{ #객체명 }}, (종료) {{/객체명}}</p>
+<p>변수: {{ 변수명 }}</p>
+<div class="highlight"><pre><span></span><code>{{&gt;layouts/header}}
+<span class="p">&lt;</span><span class="nt">table</span> <span class="na">class</span><span class="o">=</span><span class="s">"table"</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">thead</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">tr</span><span class="p">&gt;</span>
+        <span class="p">&lt;</span><span class="nt">th</span> <span class="na">scope</span><span class="o">=</span><span class="s">"col"</span><span class="p">&gt;</span>Id<span class="p">&lt;/</span><span class="nt">th</span><span class="p">&gt;</span>
+        <span class="p">&lt;</span><span class="nt">th</span> <span class="na">scope</span><span class="o">=</span><span class="s">"col"</span><span class="p">&gt;</span>UserName<span class="p">&lt;/</span><span class="nt">th</span><span class="p">&gt;</span>
+        <span class="p">&lt;</span><span class="nt">th</span> <span class="na">scope</span><span class="o">=</span><span class="s">"col"</span><span class="p">&gt;</span>Age<span class="p">&lt;/</span><span class="nt">th</span><span class="p">&gt;</span>
+    <span class="p">&lt;/</span><span class="nt">tr</span><span class="p">&gt;</span>
+    <span class="p">&lt;/</span><span class="nt">thead</span><span class="p">&gt;</span>
+    <span class="p">&lt;</span><span class="nt">tbody</span><span class="p">&gt;</span>
+    {{#user}}
+    <span class="p">&lt;</span><span class="nt">tr</span><span class="p">&gt;</span>
+        <span class="p">&lt;</span><span class="nt">td</span><span class="p">&gt;</span>{{id}}<span class="p">&lt;/</span><span class="nt">td</span><span class="p">&gt;</span>
+        <span class="p">&lt;</span><span class="nt">td</span><span class="p">&gt;</span>{{username}}<span class="p">&lt;/</span><span class="nt">td</span><span class="p">&gt;</span>
+        <span class="p">&lt;</span><span class="nt">td</span><span class="p">&gt;</span>{{age}}<span class="p">&lt;/</span><span class="nt">td</span><span class="p">&gt;</span>
+    <span class="p">&lt;/</span><span class="nt">tr</span><span class="p">&gt;</span>
+    {{/user}}
+    <span class="p">&lt;/</span><span class="nt">tbody</span><span class="p">&gt;</span>
+<span class="p">&lt;/</span><span class="nt">table</span><span class="p">&gt;</span>
+{{&gt;layouts/footer}}
+</code></pre></div>
+
+<h4>궁금증!!</h4>
+<h4>앞에서 폼 데이터를 전송할 때는 왜 오류가 나지 않았는가?</h4>
+<div class="highlight"><pre><span></span><code><span class="n">Member</span><span class="w"> </span><span class="n">member</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">form</span><span class="p">.</span><span class="na">toEntity</span><span class="p">();</span>
+<span class="n">Member</span><span class="w"> </span><span class="n">saved</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">memberRepository</span><span class="p">.</span><span class="na">save</span><span class="p">(</span><span class="n">member</span><span class="p">);</span>
+</code></pre></div>
+
+<p>이 코드에서도 member 엔티티를 선언하는 것은 동일하다.</p>
+<p>하지만 toEntity() 코드를 보면</p>
+<div class="highlight"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="n">Member</span><span class="w"> </span><span class="nf">toEntity</span><span class="p">()</span><span class="w"> </span><span class="p">{</span><span class="w">  </span><span class="c1">// 엔티티 변환</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Member</span><span class="p">(</span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="n">email</span><span class="p">,</span><span class="w"> </span><span class="n">password</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>1. new 키워드를 사용해 새로운 Member 객체를 생성 = 내(개발자)가 객체를 생성</strong></p>
+<p>2. member가 해당 객체 참조</p>
+<p><strong>3. save(member)는 DB에 저장된 해당 객체를 참조 →  saved도 member와 같은 객체를 참조</strong></p>
+<p>따라서 member나 saved는 그저 C에서의 포인터 같은 거고, toEntity에서 new를 통해 선언한 엔티티(알맹이)가 member에 연결되었다가, 그 후 saved에 연결된 것이다.</p>
+<p>반면, DB에서 데이터를 가져오는 이 코드는 다르다. JPA가 객체를 생성하는 경우이다.</p>
+<div class="highlight"><pre><span></span><code><span class="n">Member</span><span class="w"> </span><span class="n">member</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">memberRepository</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">id</span><span class="p">).</span><span class="na">orElse</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+</code></pre></div>
+
+<ol>
+<li>JPA가 DB에서 데이터 가져오기</li>
+</ol>
+<p><strong>2. 리플렉션으로 새 Member 객체를 생성</strong></p>
+<div class="highlight"><pre><span></span><code><span class="n">Member</span><span class="w"> </span><span class="n">m</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Member</span><span class="p">.</span><span class="na">class</span><span class="p">.</span><span class="na">getDeclaredConstructor</span><span class="p">().</span><span class="na">newInstance</span><span class="p">();</span>
+</code></pre></div>
+
+<p>3. DB 컬럼 값 필드에 주입 → 객체 완성</p>
+<p>4. Optional에 담아 반환 → orElse(null)로 꺼내서 member 변수에 연결</p>
+<p><strong>즉, 여기서의 member 변수는 JPA가 새로 만든 객체를 가리키는 참조</strong></p>
+<p><strong>그러므로 개발자가 객체를 생성하는 전자는 기본 생성자가 필요하지 않았고, JPA가 객체를 생성하는 후자는 기본 생성자가 필요한 것이다! 데이터 목록 조회하기</strong></p>
+<p>데이터 목록 조회 시, 리파지터리가 엔티티의 묶음인 리스트 반환</p>
+<h4>1. URL 요청 받기</h4>
+<h4>2. index() 메서드 생성</h4>
+<div class="highlight"><pre><span></span><code><span class="nd">@GetMapping</span><span class="p">(</span><span class="s">"/users"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">index</span><span class="p">(</span><span class="n">Model</span><span class="w"> </span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// 1. DB에서 모든 User 데이터 가져오기</span>
+<span class="w">        </span><span class="n">List</span><span class="w"> </span><span class="n">userList</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">findAll</span><span class="p">();</span><span class="w">  </span><span class="c1">// 상위 타입인 List로 업캐스팅</span>
+<span class="w">        </span><span class="c1">// 2.  모델에 가져온 User 리스트 등록</span>
+<span class="w">        </span><span class="n">model</span><span class="p">.</span><span class="na">addAttribute</span><span class="p">(</span><span class="s">"userList"</span><span class="p">,</span><span class="w"> </span><span class="n">userList</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">// 3. 뷰 페이지 반환</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="s">"users/index"</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>(1) DB에서 모든 User 데이터 가져오기</strong></p>
+<ul>
+<li>findAll(): 해당 리파지터리에 있는 모든 데이터 가져옴 -&gt; Iterable 타입으로 반환 (상하관계: Iterable-Collection-List-ArrayList)<ul>
+<li>해결 방법 1: 반환값을 다운캐스팅(형변환)</li>
+</ul>
+</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="n">List</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="n">userList</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="p">(</span><span class="n">List</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="p">)</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">findAll</span><span class="p">();</span>
+</code></pre></div>
+
+<ul>
+<li>해결 방법 2: userList를 업캐스팅(형변환)</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="n">Iterable</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="n">userList</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">findAll</span><span class="p">();</span>
+</code></pre></div>
+
+<ul>
+<li>해결 방법 3: 리파지터리의 findAll() 메서드 오버라이딩(상위 클래스의 메서드를 하위 클래스에서 재정의)</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">UserRepository</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">CrudRepository</span><span class="o">&lt;</span><span class="n">User</span><span class="p">,</span><span class="w"> </span><span class="n">Long</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Override</span>
+<span class="w">    </span><span class="n">ArrayList</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">findAll</span><span class="p">();</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>(2) 모델에 가져온 User 리스트 등록</strong></p>
+<p><strong>(3) 뷰 페이지 반환</strong></p>
+<p>앞서 했던 방식과 동일, 값만 넣어주면 자동으로 반복되어 여러 컴포넌트 생성</p>
+<p>휴학하면서 자바를 많이 까먹어서 자바 문법이 조금 헷갈린다... 스프링 공부와 병행하며 자바 공부도 다시 해야할 것 같다.</p>
+<p>엔티티 타입 vs 엔티티 클래스 타입 같은 개념도 아직까지 확실하게 와닿진 않아서 조금 더 생각해봐야겠오...</p>
+<h2>3일차: 링크와 리다이렉트 ~ REST API</h2>
+<p><em>2025.8.30</em></p>
+<h4>용어 정리</h4>
+<ul>
+<li>MVC: 서버의 역할을 분담하는 아키텍처 패턴 (Model, View, Controller)</li>
+<li>JPA: 서버와 DB 간의 데이터 처리(ORM) 담당</li>
+<li>SQL: DB 관리 언어</li>
+<li>HTTP: 웹 통신 규약(프로토콜)</li>
+</ul>
+<h4>HTTP 메서드와 CRUD</h4>
+<ul>
+<li>POST: 데이터 생성 요청 → SQL INSERT</li>
+<li>GET: 데이터 조회 요청 → SQL SELECT</li>
+<li>PATCH/PUT: 데이터 수정 요청 → SQL UPDATE</li>
+<li>DELETE: 데이터 삭제 요청 → SQL DELETE</li>
+</ul>
+<h4>게시판 내 이동 구현</h4>
+<ul>
+<li>링크: 뷰 파일에서 미리 정해 놓은 요청으로 간편히 전송. HTML <a> 태그 사용.</li>
+<li>POST/PUT 같은 경우는 <form> 태그로 전송</li>
+<li>리다이렉트: 클라이언트가 보낸 요청을 마친 후, 다음 주소로의 재요청을 지시</li>
+<li>분리된 기능을 연속적인 흐름으로 연결할 때 사용</li>
+</ul>
+<p><strong>링크 vs 리다이렉트</strong></p>
+<ul>
+<li>링크: 사용자가 직접 관여 (클릭 등)</li>
+<li>리다이렉트: 서버와 클라이언트가 자동적으로 기능 연결</li>
+</ul>
+<p><strong>예시 코드</strong></p>
+<ul>
+<li><a> 태그 활용</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">a</span> <span class="na">href</span><span class="o">=</span><span class="s">"/users/{{id}}"</span><span class="p">&gt;</span>Back<span class="p">&lt;/</span><span class="nt">a</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<ul>
+<li><form> 태그 활용</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="p">&lt;</span><span class="nt">form</span> <span class="na">action</span><span class="o">=</span><span class="s">"/users/create"</span> <span class="na">method</span><span class="o">=</span><span class="s">"post"</span><span class="p">&gt;</span>
+  <span class="cm">&lt;!-- 입력 필드 --&gt;</span>
+<span class="p">&lt;/</span><span class="nt">form</span><span class="p">&gt;</span>
+</code></pre></div>
+
+<ul>
+<li>리다이렉트 활용 (Controller)</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="k">return</span><span class="w"> </span><span class="s">"redirect:/users/"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">saved</span><span class="p">.</span><span class="na">getId</span><span class="p">();</span>
+</code></pre></div>
+
+<h4>데이터 수정 과정</h4>
+<p>→ 사용자에게 수정 페이지 보여주기</p>
+<ol>
+<li>
+<p>뷰 페이지에서 Edit 클릭 → 수정 페이지 요청</p>
+</li>
+<li>
+<p>컨트롤러가 id와 일치하는 DB 데이터 조회 후 모델에 등록</p>
+</li>
+<li>
+<p>수정 페이지에서 해당 데이터 보여주기</p>
+</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="nd">@GetMapping</span><span class="p">(</span><span class="s">"/users/{id}/edit"</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">edit</span><span class="p">(</span><span class="nd">@PathVariable</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">Model</span><span class="w"> </span><span class="n">model</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// 대상(기존) 데이터 불러오기</span>
+<span class="w">    </span><span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">id</span><span class="p">).</span><span class="na">orElse</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+<span class="w">    </span><span class="c1">// 모델에 데이터(user 객체) 등록</span>
+<span class="w">    </span><span class="n">model</span><span class="p">.</span><span class="na">addAttribute</span><span class="p">(</span><span class="s">"user"</span><span class="p">,</span><span class="w"> </span><span class="n">user</span><span class="p">);</span>
+<span class="w">    </span><span class="c1">// 수정 페이지 반환</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="s">"/users/edit"</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>→ Edit.mustache 생성 (기존 new.mustache 복사 후 수정)</p>
+<ul>
+<li>form 태그의 action 속성을 /users/update 로 변경</li>
+<li>value 속성에 기존 값 넣어주기</li>
+</ul>
+<p>→ 수정 데이터 처리하기</p>
+<p>0. Entity(User)에 id 필드 추가 후, toEntity()에도 id 포함</p>
+<ol>
+<li>
+<p>사용자가 데이터 수정 후 서버로 전송</p>
+</li>
+<li>
+<p>DTO → Entity 변환</p>
+</li>
+<li>
+<p>기존 데이터 유무 확인 (잘못된 접근 방지)</p>
+</li>
+<li>
+<p>기존 데이터가 있다면 수정</p>
+</li>
+<li>
+<p>저장된 엔티티의 getId() 사용 → 상세 페이지로 리다이렉트</p>
+</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="nd">@PostMapping</span><span class="p">(</span><span class="s">"/users/update"</span><span class="p">)</span>
+<span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="n">UserForm</span><span class="w"> </span><span class="n">form</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="w"> </span><span class="c1">// DTO 매개변수</span>
+<span class="w">    </span><span class="n">log</span><span class="p">.</span><span class="na">info</span><span class="p">(</span><span class="n">form</span><span class="p">.</span><span class="na">toString</span><span class="p">());</span>
+<span class="w">    </span><span class="c1">// DTO -&gt; 엔티티 변환</span>
+<span class="w">    </span><span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">form</span><span class="p">.</span><span class="na">toEntity</span><span class="p">();</span>
+<span class="w">    </span><span class="n">log</span><span class="p">.</span><span class="na">info</span><span class="p">(</span><span class="n">user</span><span class="p">.</span><span class="na">toString</span><span class="p">());</span>
+<span class="w">    </span><span class="c1">// DB에서 원본 가져오기 (비정상적인 수정 방지)</span>
+<span class="w">    </span><span class="n">User</span><span class="w"> </span><span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">user</span><span class="p">.</span><span class="na">getId</span><span class="p">()).</span><span class="na">orElse</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+<span class="w">    </span><span class="c1">// 값 갱신하기</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">target</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">userRepository</span><span class="p">.</span><span class="na">save</span><span class="p">(</span><span class="n">user</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="s">"redirect:/users/"</span><span class="w"> </span><span class="o">+</span><span class="w"> </span><span class="n">user</span><span class="p">.</span><span class="na">getId</span><span class="p">();</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>SQL로 데이터 수정</strong></p>
+<div class="highlight"><pre><span></span><code><span class="c1">-- 형식</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="err">테이블명</span>
+<span class="k">SET</span><span class="w"> </span><span class="err">속성명</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="err">변경할값</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="err">조건</span><span class="p">;</span>
+<span class="c1">-- 여러 속성 수정 시</span>
+<span class="k">UPDATE</span><span class="w"> </span><span class="n">users</span>
+<span class="k">SET</span><span class="w"> </span><span class="n">name</span><span class="o">=</span><span class="s1">'OOO'</span><span class="p">,</span><span class="w"> </span><span class="n">age</span><span class="o">=</span><span class="mi">20</span>
+<span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">1</span><span class="p">;</span>
+</code></pre></div>
+
+<h4>데이터 삭제 과정</h4>
+<ol>
+<li>
+<p>클라이언트가 삭제 요청</p>
+</li>
+<li>
+<p>컨트롤러가 DB에서 id로 조회 후 삭제</p>
+</li>
+<li>
+<p>RedirectAttributes 로 메시지 전달</p>
+</li>
+<li>
+<p>목록 페이지로 리다이렉트</p>
+</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="nd">@GetMapping</span><span class="p">(</span><span class="s">"/users/{id}/delete"</span><span class="p">)</span><span class="w"> </span><span class="c1">// HTML에는 DELETE 메서드가 없어 GET 사용</span>
+<span class="kd">public</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="nf">delete</span><span class="p">(</span><span class="nd">@PathVariable</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">RedirectAttributes</span><span class="w"> </span><span class="n">rttr</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">// 1. 삭제할 대상 가져오기</span>
+<span class="w">    </span><span class="n">User</span><span class="w"> </span><span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">id</span><span class="p">).</span><span class="na">orElse</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+<span class="w">    </span><span class="c1">// 2. 대상 엔티티 삭제하기</span>
+<span class="w">    </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">target</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// addFlashAttribute가 삭제 코드 꼭 뒤에 나와야 하나? -&gt; 위치는 상관 X. 근데 보통 가독성을 위해 뒤에 놓음</span>
+<span class="w">        </span><span class="n">userRepository</span><span class="p">.</span><span class="na">delete</span><span class="p">(</span><span class="n">target</span><span class="p">);</span>
+<span class="w">        </span><span class="n">rttr</span><span class="p">.</span><span class="na">addFlashAttribute</span><span class="p">(</span><span class="s">"msg"</span><span class="p">,</span><span class="w"> </span><span class="s">"계정이 삭제되었습니다!"</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="c1">// 3. 결과 페이지로 리다이렉트하기</span>
+<span class="w">    </span><span class="k">return</span><span class="w"> </span><span class="s">"redirect:/users"</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>메시지 출력</strong></p>
+<div class="highlight"><pre><span></span><code><span class="cm">&lt;!--msg는 문자열값인데 {{#msg}} 사용하는 이유: 조건부 블록 문법. msg가 있을 때만 해당 블록이 출력됨--&gt;</span>
+{{#msg}}
+<span class="p">&lt;</span><span class="nt">div</span> <span class="na">class</span><span class="o">=</span><span class="s">"alert alert-primary"</span><span class="p">&gt;</span>{{msg}}<span class="p">&lt;/</span><span class="nt">div</span><span class="p">&gt;</span>
+{{/msg}}
+</code></pre></div>
+
+<p><strong>SQL로 데이터 삭제</strong></p>
+<div class="highlight"><pre><span></span><code><span class="c1">-- 형식</span>
+<span class="k">DELETE</span><span class="w"> </span><span class="p">[</span><span class="k">FROM</span><span class="p">]</span><span class="w"> </span><span class="err">테이블명</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="err">조건</span><span class="p">;</span>
+<span class="c1">-- 예시</span>
+<span class="k">DELETE</span><span class="w"> </span><span class="k">FROM</span><span class="w"> </span><span class="n">users</span><span class="w"> </span><span class="k">WHERE</span><span class="w"> </span><span class="n">id</span><span class="o">=</span><span class="mi">1</span><span class="p">;</span>
+</code></pre></div>
+
+<h4>SQL 기본 문법</h4>
+<div class="highlight"><pre><span></span><code><span class="c1">-- 테이블 생성</span>
+<span class="k">CREATE</span><span class="w"> </span><span class="k">TABLE</span><span class="w"> </span><span class="err">테이블명</span><span class="w"> </span><span class="p">(</span>
+<span class="w">    </span><span class="err">속성명</span><span class="mi">1</span><span class="w"> </span><span class="err">자료형</span><span class="p">,</span>
+<span class="w">    </span><span class="err">속성명</span><span class="mi">2</span><span class="w"> </span><span class="err">자료형</span><span class="p">,</span>
+<span class="w">    </span><span class="k">PRIMARY</span><span class="w"> </span><span class="k">KEY</span><span class="w"> </span><span class="p">(</span><span class="err">기본키</span><span class="p">)</span>
+<span class="p">);</span>
+<span class="c1">-- 데이터 생성</span>
+<span class="k">INSERT</span><span class="w"> </span><span class="k">INTO</span><span class="w"> </span><span class="err">테이블명</span><span class="w"> </span><span class="p">(</span><span class="err">속성</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="err">속성</span><span class="mi">2</span><span class="p">)</span><span class="w"> </span><span class="k">VALUES</span>
+<span class="p">(</span><span class="err">값</span><span class="mi">1</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="err">값</span><span class="mi">1</span><span class="o">-</span><span class="mi">2</span><span class="p">),</span>
+<span class="p">(</span><span class="err">값</span><span class="mi">2</span><span class="o">-</span><span class="mi">1</span><span class="p">,</span><span class="w"> </span><span class="err">값</span><span class="mi">2</span><span class="o">-</span><span class="mi">2</span><span class="p">);</span>
+</code></pre></div>
+
+<h4>DB 관련 기본 설정</h4>
+<ul>
+<li>resources/data.sql (더미 데이터 삽입)</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="k">insert</span><span class="w"> </span><span class="k">into</span><span class="w"> </span><span class="n">users</span><span class="p">(</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">age</span><span class="p">)</span><span class="w"> </span><span class="k">values</span><span class="w"> </span><span class="p">(</span><span class="mi">1</span><span class="p">,</span><span class="s1">'홍길동'</span><span class="p">,</span><span class="mi">23</span><span class="p">);</span>
+</code></pre></div>
+
+<ul>
+<li>application.properties</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="na">spring.jpa.defer-datasource-initialization</span><span class="o">=</span><span class="s">true</span>
+<span class="c1"># JPA 로깅 설정</span>
+<span class="na">logging.level.org.hibernate.SQL</span><span class="o">=</span><span class="s">DEBUG</span>
+<span class="na">spring.jpa.properties.hibernate.format_sql</span><span class="o">=</span><span class="s">true</span>
+<span class="na">logging.level.org.hibernate.type.descriptor.sql.BasicBinder</span><span class="o">=</span><span class="s">TRACE</span>
+<span class="c1"># DB URL 설정</span>
+<span class="na">spring.datasource.generate-unique-name</span><span class="o">=</span><span class="s">false</span>
+<span class="na">spring.datasource.url</span><span class="o">=</span><span class="s">jdbc:h2:mem:testdb</span>
+</code></pre></div>
+
+<h4>로깅 (Logging)</h4>
+<ul>
+<li>쿼리: DB에 정보를 요청하는 구문</li>
+<li>로깅: 시스템 동작 당시 상태와 정보를 기록하는 것 (총 7단계)</li>
+</ul>
+<p><strong>→ 설정한 레벨 이상의 로그도 함께 출력됨. (숫자가 낮을수록 자세함)</strong></p>
+<table>
+<thead>
+<tr>
+<th>레벨</th>
+<th>설명</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>TRACE (1단계)</td>
+<td>제일 상세한 정보</td>
+</tr>
+<tr>
+<td>DEBUG (2단계)</td>
+<td>개발 단계에서 확인용</td>
+</tr>
+<tr>
+<td>INFO (3단계)</td>
+<td>일반 실행 흐름</td>
+</tr>
+<tr>
+<td>WARN (4단계)</td>
+<td>잠재적 문제 경고</td>
+</tr>
+<tr>
+<td>ERROR (5단계)</td>
+<td>오류 발생</td>
+</tr>
+<tr>
+<td>FATAL (6단계)</td>
+<td>치명적 오류</td>
+</tr>
+<tr>
+<td>OFF (7단계)</td>
+<td>로깅 꺼짐</td>
+</tr>
+</tbody>
+</table>
+<h4>REST API</h4>
+<ul>
+<li>응답으로 화면(HTML)이 아닌 JSON 형태의 데이터를 전송</li>
+<li>서버의 자원을 클라이언트(웹, 앱 등)에 구애받지 않고 사용할 수 있게 하는 설계 방식</li>
+<li>모든 HTTP 메서드(GET, POST, PUT, PATCH, DELETE 등) 지원</li>
+<li>실습 도구: JSON Placeholder, Talend API Tester</li>
+<li>REST: HTTP URL로 서버의 데이터(자원)를 명시 후, HTTP 메서드로 해당 데이터를 CRUD하는 것</li>
+<li>API: 클라이언트가 자원을 요청할 수 있도록 하는 서버의 인터페이스</li>
+</ul>
+<h4>PUT vs PATCH (수정 메서드)</h4>
+<table>
+<thead>
+<tr>
+<th>메서드</th>
+<th>특징</th>
+<th>예시</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>PUT</td>
+<td>기존 데이터를 전부 새 데이터로 교체<br>데이터가 없다면 새로 생성</td>
+<td><code>PUT /users/1 → { "name": "홍길동", "age": 25 }</code></td>
+</tr>
+<tr>
+<td>PATCH</td>
+<td>기존 데이터의 일부 속성만 변경</td>
+<td><code>PATCH /users/1 → { "age": 26 }</code></td>
+</tr>
+</tbody>
+</table>
+<h4>HTTP 메시지 구조</h4>
+<p>HTTP 요청과 응답은 다음 4부분으로 구성됨</p>
+<p><strong>1. 시작라인(Start Line)</strong></p>
+<ul>
+<li>요청: GET /users HTTP/1.1</li>
+<li>응답: HTTP/1.1 200 OK</li>
+</ul>
+<p><strong>2. 헤더(Header): 요청/응답에 필요한 부가 정보 포함</strong></p>
+<p><strong>3. 빈 줄(Blank Line): 헤더와 본문을 구분하기 위한 한 줄 공백</strong></p>
+<p><strong>4. 본문(Body): 실제 전송되는 데이터</strong></p>
+<h4>HTTP 상태 코드</h4>
+<p>클라이언트 요청의 결과(성공/실패 여부)를 알려주는 코드.</p>
+<p><strong>응답 메시지의 시작라인에 포함됨.</strong></p>
+<ul>
+<li>1XX (정보): 요청이 수신되어 처리 중</li>
+<li>2XX (성공): 요청 정상 처리</li>
+<li>3XX (리다이렉션): 요청을 완료하려면 추가 행동 필요</li>
+<li>4XX (클라이언트 오류): 잘못된 요청으로 수행 불가</li>
+<li>5XX (서버 오류): 서버 내부 문제로 수행 불가</li>
+</ul>
+<h3>REST API 구현</h3>
+<h4>주소 설계</h4>
+<p>필수는 아니지만, 같은 서버에서 웹 페이지 뷰와 API 모두 제공할 때 명확히 구분하기 위해 앞에 api/를 붙임.</p>
+<ul>
+<li>조회: GET 메서드 (전체) /api/users, (개별)/api/users/{id}</li>
+<li>생성: POST 메서드 /api/users</li>
+<li>수정: PATCH 메서드 /api/users/{id}</li>
+<li>삭제: DELETE 메서드 /api/users/{id}</li>
+</ul>
+<h4>REST 컨트롤러 생성</h4>
+<div class="highlight"><pre><span></span><code><span class="nd">@RestController</span>
+</code></pre></div>
+
+<p>REST 컨트롤러는 클래스 위에 RestController 어노테이션을 사용</p>
+<h4>ResponseEntity와 HttpStatus</h4>
+<ul>
+<li>각각은 별개의 객체</li>
+<li>ResponseEntity: REST 컨트롤러의 반환형. 응답 데이터에 상태  HTTP 상태 코드 및 헤더, 본문 추가.</li>
+<li>HttpStatus: HTTP 상태 관리 클래스.</li>
+</ul>
+<h4>생성 기능 구현</h4>
+<div class="highlight"><pre><span></span><code><span class="c1">//POST</span>
+<span class="w">    </span><span class="nd">@PostMapping</span><span class="p">(</span><span class="s">"/api/users"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">User</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span><span class="nd">@RequestBody</span><span class="w"> </span><span class="n">UserForm</span><span class="w"> </span><span class="n">dto</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">//dto-&gt;엔티티</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dto</span><span class="p">.</span><span class="na">toEntity</span><span class="p">();</span>
+<span class="w">        </span><span class="c1">//저장한 엔티티 값 리턴</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">save</span><span class="p">(</span><span class="n">user</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<ul>
+<li>메서드의 수행 결과로 단일 User을 반환하므로 반환형 User</li>
+<li>요청으로부터 JSON 데이터를 받아와야하기 때문에 dto 앞에 @RequestBody 추가</li>
+</ul>
+<h4>조회 기능 구현</h4>
+<div class="highlight"><pre><span></span><code><span class="c1">//GET</span>
+<span class="w">    </span><span class="c1">//전체 데이터 조회</span>
+<span class="w">    </span><span class="nd">@GetMapping</span><span class="p">(</span><span class="s">"/api/users"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">index</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">findAll</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="c1">//개별 데이터 조회</span>
+<span class="w">    </span><span class="nd">@GetMapping</span><span class="p">(</span><span class="s">"/api/users/{id}"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">User</span><span class="w"> </span><span class="nf">show</span><span class="p">(</span><span class="nd">@PathVariable</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">id</span><span class="p">).</span><span class="na">orElse</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<ul>
+<li>전체 데이터 조회: 메서드의 수행 결과로 User 묶음을 반환하므로 반환형 List<User></li>
+<li>개별 데이터 조회: 메서드의 수행 결과로 단일 User을 반환하므로 반환형 User</li>
+</ul>
+<h4>수정 기능 구현</h4>
+<div class="highlight"><pre><span></span><code><span class="c1">//PATCH</span>
+<span class="w">    </span><span class="nd">@PatchMapping</span><span class="p">(</span><span class="s">"/api/users/{id}"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">ResponseEntity</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="nd">@PathVariable</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="nd">@RequestBody</span><span class="w"> </span><span class="n">UserForm</span><span class="w"> </span><span class="n">dto</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">//dto-&gt;엔티티</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dto</span><span class="p">.</span><span class="na">toEntity</span><span class="p">();</span>
+<span class="w">        </span><span class="c1">//기존 데이터 조회</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">id</span><span class="p">).</span><span class="na">orElse</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">//잘못된 접근인지 확인 후 잘못된 요청(400) 반환</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">target</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">|</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">user</span><span class="p">.</span><span class="na">getId</span><span class="p">())</span><span class="w"> </span><span class="p">{</span><span class="k">return</span><span class="w"> </span><span class="n">ResponseEntity</span><span class="p">.</span><span class="na">status</span><span class="p">(</span><span class="n">HttpStatus</span><span class="p">.</span><span class="na">BAD_REQUEST</span><span class="p">).</span><span class="na">body</span><span class="p">(</span><span class="kc">null</span><span class="p">);}</span>
+<span class="w">        </span><span class="c1">//수정 후 정상 응답(200) 리턴</span>
+<span class="w">        </span><span class="n">target</span><span class="p">.</span><span class="na">patch</span><span class="p">(</span><span class="n">user</span><span class="p">);</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">updated</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">save</span><span class="p">(</span><span class="n">target</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">ResponseEntity</span><span class="p">.</span><span class="na">status</span><span class="p">(</span><span class="n">HttpStatus</span><span class="p">.</span><span class="na">OK</span><span class="p">).</span><span class="na">body</span><span class="p">(</span><span class="n">updated</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<ul>
+<li>User을 ResponseEntity에 담아 반환하므로 반환형 ResponseEntity<User></li>
+<li>요청으로부터 JSON 데이터를 받아와야하기 때문에 dto 앞에 @RequestBody 추가</li>
+<li>잘못된 요청인지 확인: 기존 데이터가 없거나, URL의 id와 dto 속 id가 일치하지 않는 경우 → 상태 코드 400(BAD_REQUEST) 반환기존 데이터 중 일부를 수정 요청받은 데이터로 교체 후, DB 수정 → 수정 후 데이터와 상태코드 200(OK) 반환<ul>
+<li>기존 데이터 수정: 엔티티의 PATCH() 메소드</li>
+</ul>
+</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">patch</span><span class="p">(</span><span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">user</span><span class="p">.</span><span class="na">name</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="k">this</span><span class="p">.</span><span class="na">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">user</span><span class="p">.</span><span class="na">name</span><span class="p">;}</span><span class="w">  </span><span class="c1">//수정 요청 데이터에 name이 있다면 교체</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">user</span><span class="p">.</span><span class="na">age</span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span><span class="k">this</span><span class="p">.</span><span class="na">age</span><span class="o">=</span><span class="w"> </span><span class="n">user</span><span class="p">.</span><span class="na">age</span><span class="p">;}</span><span class="w">  </span><span class="c1">//수정 요청 데이터에 age가 있다면 교체</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<h4>삭제 기능 구현</h4>
+<div class="highlight"><pre><span></span><code><span class="c1">//DELETE</span>
+<span class="w">    </span><span class="nd">@DeleteMapping</span><span class="p">(</span><span class="s">"/api/users/{id}"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">ResponseEntity</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">delete</span><span class="p">(</span><span class="nd">@PathVariable</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">//기존 데이터 가져오기</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">id</span><span class="p">).</span><span class="na">orElse</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">//기존 데이터 유무 확인</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">target</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="n">ResponseEntity</span><span class="p">.</span><span class="na">status</span><span class="p">(</span><span class="n">HttpStatus</span><span class="p">.</span><span class="na">BAD_REQUEST</span><span class="p">).</span><span class="na">body</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">//삭제 후 상태 코드 리턴</span>
+<span class="w">        </span><span class="n">userRepository</span><span class="p">.</span><span class="na">delete</span><span class="p">(</span><span class="n">target</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">ResponseEntity</span><span class="p">.</span><span class="na">status</span><span class="p">(</span><span class="n">HttpStatus</span><span class="p">.</span><span class="na">OK</span><span class="p">).</span><span class="na">body</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<ul>
+<li>User을 ResponseEntity에 담아 반환하므로 반환형 ResponseEntity<User></li>
+<li>잘못된 요청인지 확인: 기존 데이터가 없는 경우 → 상태 코드 400(BAD_REQUEST) 반환</li>
+<li>삭제 후 데이터와 상태코드 200(OK) 반환</li>
+</ul>
+<h2>4일차: 서비스와 트랜잭션 ~ 테스트 코드 작성</h2>
+<p><em>2025.8.31</em></p>
+<h3>서비스와 트랜잭션</h3>
+<p><strong>[ REST 컨트롤러 - 서비스 - 리파지터리 ]</strong></p>
+<ul>
+<li>REST 컨트롤러: URL 요청 확인 및 응답</li>
+<li>서비스: 서버의 핵심 기능 처리 (리파지터리에 명령하기 등...)</li>
+<li>리파지터리</li>
+<li>트랜잭션: 업무 처리의 최소 단위. 모두 성공해야하는 일련의 과정.</li>
+<li>롤백: 트랜잭션이 실패했을 때, 해당 트랜잭션 진행 전으로 원상 복구하는 것.</li>
+</ul>
+<h3>서비스 계층 생성</h3>
+<div class="highlight"><pre><span></span><code><span class="nd">@Autowired</span>
+<span class="kd">private</span><span class="w"> </span><span class="n">UserService</span><span class="w"> </span><span class="n">userService</span><span class="p">;</span>
+</code></pre></div>
+
+<ul>
+<li>기존 Rest 컨트롤러에 선언한 UserRepository를 UserService로 수정</li>
+</ul>
+<h4>UserService 클래스 생성</h4>
+<div class="highlight"><pre><span></span><code><span class="nd">@Service</span><span class="w"> </span><span class="c1">//서비스 객체 생성</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">UserService</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="c1">//서비스: 요청 처리</span>
+<span class="w">    </span><span class="nd">@Autowired</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">UserRepository</span><span class="w"> </span><span class="n">userRepository</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p>project 디렉터리에 service 패키지 생성 &gt; UserState 클래스 생성</p>
+<ul>
+<li>@Service 어노테이션: 서비스 객체임을 선언</li>
+<li>UserRepository 선언 및 주입</li>
+</ul>
+<h4>조회 컨트롤러-서비스 분리</h4>
+<div class="highlight"><pre><span></span><code><span class="c1">//GET</span>
+<span class="w">    </span><span class="c1">// 전체 조회</span>
+<span class="w">    </span><span class="nd">@GetMapping</span><span class="p">(</span><span class="s">"api/users"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">index</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">userService</span><span class="p">.</span><span class="na">index</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="c1">// 개별 조회</span>
+<span class="w">    </span><span class="nd">@GetMapping</span><span class="p">(</span><span class="s">"/api/users/{id}"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">User</span><span class="w"> </span><span class="nf">show</span><span class="p">(</span><span class="nd">@PathVariable</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">userService</span><span class="p">.</span><span class="na">show</span><span class="p">(</span><span class="n">id</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>UserController</strong></p>
+<ul>
+<li>요청 전달 및 응답 클라이언트에 userService의 반환값 전달</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="c1">//GET</span>
+<span class="w">    </span><span class="c1">//전체 조회</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">index</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">findAll</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+<span class="w">    </span><span class="c1">//개별 조회</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">User</span><span class="w"> </span><span class="nf">show</span><span class="p">(</span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">id</span><span class="p">).</span><span class="na">orElse</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>UserService</strong></p>
+<h4>생성 컨트롤러-서비스 분리</h4>
+<div class="highlight"><pre><span></span><code><span class="c1">//POST</span>
+<span class="w">    </span><span class="nd">@PostMapping</span><span class="p">(</span><span class="s">"api/users"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">ResponseEntity</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span><span class="nd">@RequestBody</span><span class="w"> </span><span class="n">UserForm</span><span class="w"> </span><span class="n">dto</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">created</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userService</span><span class="p">.</span><span class="na">create</span><span class="p">(</span><span class="n">dto</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">//데이터 생성 성공 -&gt; OK(200)와 저장한 데이터 반환, 실패 -&gt; BAD_REQUEST(400) 반환</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="n">created</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="o">?</span>
+<span class="w">                </span><span class="n">ResponseEntity</span><span class="p">.</span><span class="na">status</span><span class="p">(</span><span class="n">HttpStatus</span><span class="p">.</span><span class="na">OK</span><span class="p">).</span><span class="na">body</span><span class="p">(</span><span class="n">created</span><span class="p">):</span>
+<span class="w">                </span><span class="n">ResponseEntity</span><span class="p">.</span><span class="na">status</span><span class="p">(</span><span class="n">HttpStatus</span><span class="p">.</span><span class="na">BAD_REQUEST</span><span class="p">).</span><span class="na">build</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>UserController</strong></p>
+<ul>
+<li>상태 코드를 반환하기 위해 반환형을 ResponseEntity<User>로 변경</li>
+<li>요청 전달</li>
+<li>삼항 연산자를 사용해 userService 반환값에 따라, 상태 코드와 User객체 전달<ul>
+<li>삼항 연산자: return (조건)? 참 : 거짓</li>
+</ul>
+</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="n">User</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span><span class="n">UserForm</span><span class="w"> </span><span class="n">dto</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">userEntity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dto</span><span class="p">.</span><span class="na">toEntity</span><span class="p">();</span>
+<span class="w">        </span><span class="c1">// 클라이언트로부터 입력받은 데이터에 id값이 있는지 확인</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">userEntity</span><span class="p">.</span><span class="na">getId</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">save</span><span class="p">(</span><span class="n">userEntity</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>UserService</strong></p>
+<ul>
+<li>기존 데이터가 손상되는 것을 방지하여, 입력 받은 데이터가 id가 없는(적절한) 데이터인지 확인</li>
+</ul>
+<p>여기서 '엔티티에 id를 자동 부여하는 @GeneratedValue 붙였으니까 엔티티 객체를 생성하면 id가 자동으로 들어가서, toEntity() 이후에 id null 체크해도 그게 DB에서 생성된 건지, 사용자가 조작한 건지 구분 못하는 거 아닌가? DTO 상태에서 id를 확인해야하는 거 아냐?'라는 의문이 생겨 찾아봤습니다...</p>
+<p><img alt="엔티티 생성 직후 id 확인 코드" src="/static/images/springboot-5days/day4-create.png" /></p>
+<p><img alt="로그 출력: Article Entity의 id=null" src="/static/images/springboot-5days/day4-log.png" /></p>
+<p><strong>@GeneratedValue(strategy = GenerationType.IDENTITY) 는 새로운 엔티티 객체를 생성할 때가 아닌, DB에 insert할 때에 id를 채워주기 때문에 엔티티 생성 직후에는 id값이 null인 것을 확인할 수 있었습니다.</strong></p>
+<p>즉, DTO→엔티티 변환 직후 id값이 존재 = 클라이언트로부터 전달받은 dto에 id 값이 존재. 따라서, null로 바꿔주면 된다!</p>
+<p><strong>.body(null) vs .build()</strong></p>
+<table>
+<thead>
+<tr>
+<th>작업 유형</th>
+<th>상태 코드</th>
+<th>본문 유무</th>
+<th>사용 이유</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>조회(GET)</td>
+<td>200 OK</td>
+<td>body null 가능</td>
+<td>요청 성공, 데이터가 없을 수도 있음</td>
+</tr>
+<tr>
+<td>생성(POST)</td>
+<td>201 Created</td>
+<td>body null 가능</td>
+<td>생성 성공, 반환할 내용 없을 수도 있음</td>
+</tr>
+<tr>
+<td>수정(PUT/PATCH)</td>
+<td>200 OK</td>
+<td>body null 가능</td>
+<td>수정 성공, 반환할 내용 없을 수도 있음</td>
+</tr>
+<tr>
+<td>삭제(DELETE)</td>
+<td>204 No Content</td>
+<td>body 없음</td>
+<td>삭제 성공, 본문은 필요 없음 → .build() 사용</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>성공 = 상태 코드로 알리고 싶으면 .build()</li>
+<li>성공 = 데이터 반환 의도가 있으면 .body(null)</li>
+</ul>
+<h4>수정 컨트롤러-서비스 분리</h4>
+<div class="highlight"><pre><span></span><code><span class="c1">//PATCH</span>
+<span class="w">    </span><span class="nd">@PatchMapping</span><span class="p">(</span><span class="s">"/api/users/{id}"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">ResponseEntity</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="nd">@PathVariable</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="nd">@RequestBody</span><span class="w"> </span><span class="n">UserForm</span><span class="w"> </span><span class="n">dto</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">updated</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userService</span><span class="p">.</span><span class="na">update</span><span class="p">(</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">dto</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="n">updated</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="o">?</span>
+<span class="w">            </span><span class="n">ResponseEntity</span><span class="p">.</span><span class="na">status</span><span class="p">(</span><span class="n">HttpStatus</span><span class="p">.</span><span class="na">OK</span><span class="p">).</span><span class="na">body</span><span class="p">(</span><span class="n">updated</span><span class="p">):</span>
+<span class="w">            </span><span class="n">ResponseEntity</span><span class="p">.</span><span class="na">status</span><span class="p">(</span><span class="n">HttpStatus</span><span class="p">.</span><span class="na">BAD_REQUEST</span><span class="p">).</span><span class="na">build</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>UserController</strong></p>
+<ul>
+<li>요청 전달</li>
+<li>삼항 연산자를 사용해 userService 반환값에 따라, 상태 코드와 User객체 전달</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="n">User</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">UserForm</span><span class="w"> </span><span class="n">dto</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">log</span><span class="p">.</span><span class="na">info</span><span class="p">(</span><span class="n">dto</span><span class="p">.</span><span class="na">toString</span><span class="p">());</span>
+<span class="w">        </span><span class="c1">//dto-&gt;엔티티 변환 및 타겟 유무 확인</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">userEntity</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dto</span><span class="p">.</span><span class="na">toEntity</span><span class="p">();</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">id</span><span class="p">).</span><span class="na">orElse</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">//잘못된 요청(400) 처리, 타겟이 비어있거나, url 속 id와 엔티티 속 id가 불일치할 때</span>
+<span class="w">        </span><span class="k">if</span><span class="p">(</span><span class="n">target</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="w"> </span><span class="o">||</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">userEntity</span><span class="p">.</span><span class="na">getId</span><span class="p">())</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="n">log</span><span class="p">.</span><span class="na">info</span><span class="p">(</span><span class="s">"잘못된 요청! id:{}, user: {}"</span><span class="p">,</span><span class="w"> </span><span class="n">userEntity</span><span class="p">.</span><span class="na">getId</span><span class="p">(),</span><span class="w"> </span><span class="n">userEntity</span><span class="p">.</span><span class="na">toString</span><span class="p">());</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">//내용 수정 후 업데이트</span>
+<span class="w">        </span><span class="n">target</span><span class="p">.</span><span class="na">patch</span><span class="p">(</span><span class="n">userEntity</span><span class="p">);</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">updated</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">save</span><span class="p">(</span><span class="n">target</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">updated</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>UserService</strong></p>
+<ul>
+<li>반환형을 User로 설정</li>
+</ul>
+<h4>삭제 컨트롤러-서비스 분리</h4>
+<div class="highlight"><pre><span></span><code><span class="c1">//DELETE</span>
+<span class="w">    </span><span class="nd">@DeleteMapping</span><span class="p">(</span><span class="s">"/api/users/{id}"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">ResponseEntity</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">delete</span><span class="p">(</span><span class="nd">@PathVariable</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">deleted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userService</span><span class="p">.</span><span class="na">delete</span><span class="p">(</span><span class="n">id</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="n">deleted</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="o">?</span>
+<span class="w">                </span><span class="n">ResponseEntity</span><span class="p">.</span><span class="na">status</span><span class="p">(</span><span class="n">HttpStatus</span><span class="p">.</span><span class="na">NO_CONTENT</span><span class="p">).</span><span class="na">build</span><span class="p">():</span>
+<span class="w">                </span><span class="n">ResponseEntity</span><span class="p">.</span><span class="na">status</span><span class="p">(</span><span class="n">HttpStatus</span><span class="p">.</span><span class="na">BAD_REQUEST</span><span class="p">).</span><span class="na">build</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>UserController</strong></p>
+<ul>
+<li>요청 전달</li>
+<li>삼항 연산자를 사용해 userService 반환값에 따라, 성공 시 NO_CONTENTS를, 실패 시 BAD_REQUEST를 전달</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="n">User</span><span class="w"> </span><span class="nf">delete</span><span class="p">(</span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">//대상 확인</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">id</span><span class="p">).</span><span class="na">orElse</span><span class="p">(</span><span class="kc">null</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">//잘못된 요청 처리</span>
+<span class="w">        </span><span class="k">if</span><span class="p">(</span><span class="n">target</span><span class="w"> </span><span class="o">==</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">            </span><span class="k">return</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">        </span><span class="c1">//삭제 후 정상 응답(200)</span>
+<span class="w">        </span><span class="n">userRepository</span><span class="p">.</span><span class="na">delete</span><span class="p">(</span><span class="n">target</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">target</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>UserService</strong></p>
+<ul>
+<li>반환형을 User로 설정</li>
+</ul>
+<h4>트랜잭션 실습</h4>
+<ol>
+<li>
+<p>여러 개의 데이터 생성 요청</p>
+</li>
+<li>
+<p>중간에 의도적으로 오류 발생 시킴</p>
+</li>
+<li>
+<p>롤백 확인</p>
+</li>
+</ol>
+<div class="highlight"><pre><span></span><code><span class="c1">//트랜잭션</span>
+<span class="w">    </span><span class="nd">@PostMapping</span><span class="p">(</span><span class="s">"/api/users/transaction"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">UserEntity</span><span class="o">&lt;</span><span class="n">List</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="nf">transationTest</span><span class="p">(</span><span class="nd">@RequestBody</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">UserForm</span><span class="o">&gt;</span><span class="w"> </span><span class="n">dtos</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">List</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="n">userList</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userService</span><span class="p">.</span><span class="na">transactionTest</span><span class="p">(</span><span class="n">dtos</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="p">(</span><span class="n">userList</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="o">?</span>
+<span class="w">                </span><span class="n">ResponseEntity</span><span class="p">.</span><span class="na">status</span><span class="p">(</span><span class="n">HttpStatus</span><span class="p">.</span><span class="na">OK</span><span class="p">).</span><span class="na">body</span><span class="p">(</span><span class="n">userList</span><span class="p">):</span>
+<span class="w">                </span><span class="n">ResponseEntity</span><span class="p">.</span><span class="na">status</span><span class="p">(</span><span class="n">HttpStatus</span><span class="p">.</span><span class="na">BAD_REQUEST</span><span class="p">).</span><span class="na">build</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>UserController</strong></p>
+<ul>
+<li>User 객체를 담은 리스트와 상태코드를 반환 → 메서드의 반환형 UserEntity&lt;List<User>&gt;</li>
+<li>여러 데이터를 받아오므로 List<UserForm>형 매개변수 dtos</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="c1">//트랜젝션</span>
+<span class="w">    </span><span class="nd">@Transactional</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">transactionTest</span><span class="p">(</span><span class="n">List</span><span class="o">&lt;</span><span class="n">UserForm</span><span class="o">&gt;</span><span class="w"> </span><span class="n">dtos</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">// dtos -&gt; Entitys</span>
+<span class="w">        </span><span class="n">List</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="n">users</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dtos</span><span class="p">.</span><span class="na">stream</span><span class="p">()</span>
+<span class="w">                </span><span class="p">.</span><span class="na">map</span><span class="p">(</span><span class="n">dto</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">dto</span><span class="p">.</span><span class="na">toEntity</span><span class="p">())</span>
+<span class="w">                </span><span class="p">.</span><span class="na">collect</span><span class="p">(</span><span class="n">Collectors</span><span class="p">.</span><span class="na">toList</span><span class="p">());</span>
+<span class="w">        </span><span class="c1">// DB에 저장</span>
+<span class="w">        </span><span class="n">users</span><span class="p">.</span><span class="na">stream</span><span class="p">()</span>
+<span class="w">                </span><span class="p">.</span><span class="na">forEach</span><span class="p">(</span><span class="n">user</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">save</span><span class="p">(</span><span class="n">user</span><span class="p">));</span>
+<span class="w">        </span><span class="c1">// 예외 발생</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userRepository</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="o">-</span><span class="mi">1L</span><span class="p">)</span><span class="w"> </span><span class="c1">//L이 붙는 이유: 리터럴 (기본이 int인데 id는 long타입이니까)</span>
+<span class="w">                </span><span class="p">.</span><span class="na">orElseThrow</span><span class="p">(()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalArgumentException</span><span class="p">(</span><span class="s">"예외 발생"</span><span class="p">));</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">users</span><span class="p">;</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>UserService</strong></p>
+<ul>
+<li>@Transaction 어노테이션: 이 메서드가 하나의 트랜잭션임을 선언하여, 수행 중 실패하면 롤백함</li>
+<li>스트림 문법: 리스트 같은 자료구조에서 하나씩 순회하며 처리 (반복문 같은 것)<ul>
+<li>.map(dto -&gt; dto.toEntity()): dto를 하나씩 엔티티로 매핑 (형변환, 반환값 O)</li>
+<li>.collect(Collectors.toList()): 매핑한 것들을 하나의 리스트로 만듦</li>
+<li>.forEach(user -&gt; userRepository.save(user)): user(요소)를 하나씩 DB에 저장 (코드 수행, 반환값X)</li>
+</ul>
+</li>
+<li>유효하지 않은 id로 DB 데이터를 찾는 요청을 보내어 의도적으로 예외 발생<ul>
+<li>.orElseThrow(): 값이 있으면 해당 값 반환, 없으면 전달값의 예외 발생</li>
+<li>() -&gt; new IllegalArgumentException("예외 발생"): 람다 표현식</li>
+<li>() : 매개변수가 없음</li>
+<li>-&gt; : 람다 화살표</li>
+<li>new IllegalArgumentException("예외 발생") : 실행될 코드 (예외 객체 생성)</li>
+</ul>
+</li>
+</ul>
+<p><strong>.orElse() vs .orElseThrow()</strong></p>
+<table>
+<thead>
+<tr>
+<th>메서드</th>
+<th>용도</th>
+<th>값이 없을 때</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>.orElse(T other)</code></td>
+<td>Optional 안에 값이 있으면 그 값을, 없으면 기본값을 반환</td>
+<td>other를 반환</td>
+</tr>
+<tr>
+<td><code>.orElseThrow(Supplier&lt;? extends X&gt; exceptionSupplier)</code></td>
+<td>Optional 안에 값이 있으면 그 값을 반환</td>
+<td>값이 없으면 지정한 예외를 던짐</td>
+</tr>
+</tbody>
+</table>
+<p>→ .orElse 사용 시 null인지 판단했던 과정을 안 거치고 바로 예외 처리</p>
+<h3>테스트</h3>
+<ul>
+<li>프로그램이 의도한대로 작동하는지 확인하는 과정</li>
+<li>문제 예방 및 코드 변경 부작용 최소화</li>
+</ul>
+<h4>테스트 코드</h4>
+<ul>
+<li>자동으로 반복적인 검증을 수행하는 테스트 도구</li>
+<li>여러 경우(테스트 케이스, 성공/실패)를 고려하여 작성</li>
+<li>통과 O: 코드 리팩터링 / 통과 X: 디버깅 (오류를 찾고 수정)</li>
+<li>구성<ul>
+<li>예상 데이터</li>
+<li>실제 데이터</li>
+<li>비교 및 검증</li>
+</ul>
+</li>
+</ul>
+<h4>테스트 주도 개발</h4>
+<ol>
+<li>
+<p>실패하는 테스트 코드 추가</p>
+</li>
+<li>
+<p>테스트 통과 위한 최소한의 코드 작성</p>
+</li>
+<li>
+<p>테스트 통과를 유지하며 리팩터링 및 확장</p>
+</li>
+</ol>
+<p><strong>→ 새로운 기능을 추가할 때마다 먼저 테스트를 작성</strong></p>
+<h4>userService 테스트 코드 작성</h4>
+<div class="highlight"><pre><span></span><code><span class="nd">@SpringBootTest</span><span class="w"> </span><span class="c1">//스프링부트와 연동해 통합 테스트 수행</span>
+<span class="kd">class</span> <span class="nc">UserServiceTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Autowired</span>
+<span class="w">    </span><span class="n">UserService</span><span class="w"> </span><span class="n">userService</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>UserServiceTest 생성</strong></p>
+<ul>
+<li>@SpringBootTest 어노테이션 선언: 스프링부트와 연동하여 테스트를 수행</li>
+<li>userService 객체 선언</li>
+</ul>
+<h4>조회 코드 테스트</h4>
+<div class="highlight"><pre><span></span><code><span class="w">    </span><span class="nd">@Test</span><span class="w">   </span><span class="c1">//테스트를 위한 코드임</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">index</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">//예상 데이터</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">User</span><span class="p">(</span><span class="mi">1L</span><span class="p">,</span><span class="w"> </span><span class="s">"홍길동"</span><span class="p">,</span><span class="w"> </span><span class="s">"23"</span><span class="p">);</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">User</span><span class="p">(</span><span class="mi">2L</span><span class="p">,</span><span class="w"> </span><span class="s">"김ㅁㅁ"</span><span class="p">,</span><span class="w"> </span><span class="s">"34"</span><span class="p">);</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">User</span><span class="p">(</span><span class="mi">3L</span><span class="p">,</span><span class="w"> </span><span class="s">"권ㅇㅇ"</span><span class="p">,</span><span class="w"> </span><span class="s">"11"</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">// 여기서 생성되는 expected 리스트는 정적 리스트로, add()나 remove() 메서드 사용 불가</span>
+<span class="w">        </span><span class="c1">// 수정하기 위해서는 동적 리스트로 전환해야함 new ArrayList&lt;&gt;(expected)</span>
+<span class="w">        </span><span class="n">List</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="n">expected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">ArrayList</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="p">(</span><span class="n">Arrays</span><span class="p">.</span><span class="na">asList</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="w"> </span><span class="n">b</span><span class="p">,</span><span class="w"> </span><span class="n">c</span><span class="p">));</span>
+<span class="w">        </span><span class="c1">//실제 데이터</span>
+<span class="w">        </span><span class="n">List</span><span class="o">&lt;</span><span class="n">User</span><span class="o">&gt;</span><span class="w"> </span><span class="n">users</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userService</span><span class="p">.</span><span class="na">index</span><span class="p">();</span>
+<span class="w">        </span><span class="c1">//비교 및 검증</span>
+<span class="w">        </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">expected</span><span class="p">.</span><span class="na">toString</span><span class="p">(),</span><span class="w"> </span><span class="n">users</span><span class="p">.</span><span class="na">toString</span><span class="p">());</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>전체 조회</strong></p>
+<ul>
+<li>@Test 어노테이션: 테스트 코드 선언</li>
+<li>Arrays.asList(a, b, c): a, b, c를 요소로 한 정적 리스트 생성<ul>
+<li>이 코드에서는 add, remove가 필요없기 때문에 이 상태로 List<User> expected = Arrays.asList(a, b, c); 해도 됨</li>
+</ul>
+</li>
+<li>String 상태로 두 데이터 비교, 검증</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">show_성공_존재하는_id_입력</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">//예상 데이터</span>
+<span class="w">        </span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1L</span><span class="p">;</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">expected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">User</span><span class="p">(</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="s">"홍길동"</span><span class="p">,</span><span class="w"> </span><span class="s">"23"</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">//실제 데이터</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userService</span><span class="p">.</span><span class="na">show</span><span class="p">(</span><span class="n">id</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">//비교 및 검증</span>
+<span class="w">        </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">expected</span><span class="p">.</span><span class="na">toString</span><span class="p">(),</span><span class="w"> </span><span class="n">user</span><span class="p">.</span><span class="na">toString</span><span class="p">());</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>개별 조회 (성공)</strong></p>
+<div class="highlight"><pre><span></span><code><span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">show_실패_존재하지_않는_id_입력</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">//예상 데이터</span>
+<span class="w">        </span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="mi">1L</span><span class="p">;</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">expected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span><span class="w">  </span><span class="c1">//존재하지 않는 id를 입력하면 null이 반환되니까</span>
+<span class="w">        </span><span class="c1">//실제 데이터</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userService</span><span class="p">.</span><span class="na">show</span><span class="p">(</span><span class="n">id</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">//비교 및 검증</span>
+<span class="w">        </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">expected</span><span class="p">,</span><span class="w"> </span><span class="n">user</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>개별 조회 (실패)</strong></p>
+<h4>생성 코드 테스트</h4>
+<div class="highlight"><pre><span></span><code><span class="c1">// 전체 테스트 시, create의 성공으로 인해 DB에 새로운 data를 추가하기 때문에 데이터가 오염되어 index 테스트가 제대로 작동하지 X</span>
+<span class="c1">// -&gt; create_성공() 메소드를 트랜젝션 처리하여, 테스트가 끝나면 롤백 시켜야함</span>
+<span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="nd">@Transactional</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">create_성공_name과_age만_있는_dto_입력</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">//예상 데이터</span>
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"홍길동"</span><span class="p">;</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">age</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">23</span><span class="p">;</span>
+<span class="w">        </span><span class="n">UserForm</span><span class="w"> </span><span class="n">dto</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">UserForm</span><span class="p">(</span><span class="kc">null</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">age</span><span class="p">);</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">expected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">User</span><span class="p">(</span><span class="mi">4L</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">age</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">//실제 데이터</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userService</span><span class="p">.</span><span class="na">create</span><span class="p">(</span><span class="n">dto</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">//비교 및 검증</span>
+<span class="w">        </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">expected</span><span class="p">.</span><span class="na">toString</span><span class="p">(),</span><span class="w"> </span><span class="n">user</span><span class="p">.</span><span class="na">toString</span><span class="p">());</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>생성 (성공)</strong></p>
+<ul>
+<li>DB를 변경하는 테스트 코드(생성, 삭제, 수정 등)는 트랜잭션 선언을 하여, 실행이 끝나면 다시 롤백되어 DB에 변동이 없도록 함.</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="nd">@Test</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">create_실패_id가_포함된_dto_입력</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">//예상 데이터</span>
+<span class="w">        </span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1L</span><span class="p">;</span>
+<span class="w">        </span><span class="n">String</span><span class="w"> </span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"홍길동"</span><span class="p">;</span>
+<span class="w">        </span><span class="kt">int</span><span class="w"> </span><span class="n">age</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">23</span><span class="p">;</span>
+<span class="w">        </span><span class="n">UserForm</span><span class="w"> </span><span class="n">dto</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">UserForm</span><span class="p">(</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">name</span><span class="p">,</span><span class="w"> </span><span class="n">age</span><span class="p">);</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">expected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">        </span><span class="c1">//실제 데이터</span>
+<span class="w">        </span><span class="n">User</span><span class="w"> </span><span class="n">user</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">userService</span><span class="p">.</span><span class="na">create</span><span class="p">(</span><span class="n">dto</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">//비교 및 검증</span>
+<span class="w">        </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">expected</span><span class="p">,</span><span class="w"> </span><span class="n">user</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>생성 (실패)</strong></p>
+<p><strong>서비스 계층 vs 테스트 계층 트랜잭션 비교</strong></p>
+<table>
+<thead>
+<tr>
+<th>구분</th>
+<th>서비스 계층 (실제 운영)</th>
+<th>테스트 계층 (Spring Boot Test)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>목적</td>
+<td>비즈니스 로직에 따라 실제 데이터 반영</td>
+<td>테스트 격리, DB 상태 원복</td>
+</tr>
+<tr>
+<td>정상 종료</td>
+<td>Commit (DB 반영됨)</td>
+<td>Rollback (DB 원래대로 복구)</td>
+</tr>
+<tr>
+<td>예외 발생</td>
+<td>Rollback (DB 반영 안 됨)</td>
+<td>Rollback (DB 원래대로 복구)</td>
+</tr>
+<tr>
+<td>@Transactional 의미</td>
+<td>성공 시 commit / 실패 시 rollback</td>
+<td>성공/실패 관계없이 rollback</td>
+</tr>
+<tr>
+<td>DB 상태</td>
+<td>실행 결과가 그대로 DB에 남음</td>
+<td>테스트 실행 전 상태로 유지</td>
+</tr>
+<tr>
+<td>이유</td>
+<td>현실 서비스라 데이터가 살아 있어야 함</td>
+<td>테스트들이 서로 간섭하지 않게 하기 위함</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Q: 실패 테스트에서도 트랜잭션이 필요한가?</strong></p>
+<p>A: 실패하는 로직이라도 DB에 일부 데이터가 반영될 수 있음 → 실패/예외 상황 테스트에도 @Transactional을 붙여서 롤백되게 하는 게 안전</p>
+<h2>5일차: 댓글 API 설계 ~ 댓글 뷰 페이지 구현</h2>
+<p><em>2025.9.1</em></p>
+<h4>댓글과 게시글의 관계</h4>
+<ul>
+<li>일대다(1:n) 관계: 게시글 입장</li>
+<li>다대일(n:1) 관계: 댓글 입장</li>
+</ul>
+<h4>Comment 테이블 DB 설계</h4>
+<ul>
+<li>대표키(기본키): 자신을 대표하는 속성, 동일 테이블 내 중복 값 X = Long (댓글의) id</li>
+<li>외래키: 연관 대상을 가리키는 속성, 연관된 테이블의 대표키 = Long article_id</li>
+<li>String nickname</li>
+<li>String body</li>
+</ul>
+<h3>댓글 엔티티 생성</h3>
+<p>entity 디렉터리 안, Comment 생성</p>
+<div class="highlight"><pre><span></span><code><span class="nd">@ToString</span>
+<span class="nd">@Getter</span>
+<span class="nd">@NoArgsConstructor</span>
+<span class="nd">@AllArgsConstructor</span>
+<span class="nd">@Entity</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">Comment</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Id</span>
+<span class="w">    </span><span class="nd">@GeneratedValue</span><span class="p">(</span><span class="n">strategy</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">GenerationType</span><span class="p">.</span><span class="na">IDENTITY</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">;</span>
+<span class="w">    </span><span class="nd">@Column</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">nickname</span><span class="p">;</span>
+<span class="w">    </span><span class="nd">@Column</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">String</span><span class="w"> </span><span class="n">body</span><span class="p">;</span>
+<span class="w">    </span><span class="nd">@JoinColumn</span><span class="p">(</span><span class="n">name</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"article_id"</span><span class="p">)</span><span class="w"> </span><span class="c1">//외래키 연결</span>
+<span class="w">    </span><span class="nd">@ManyToOne</span><span class="w"> </span><span class="c1">//Comment 기준으로 Article과 다대일 관계</span>
+<span class="w">    </span><span class="kd">private</span><span class="w"> </span><span class="n">Article</span><span class="w"> </span><span class="n">article</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<ul>
+<li>@JoinColumn 어노테이션: 외래키 연결 및 외래키 이름 지정</li>
+<li>@ManyToOne 어노테이션: JPA에서 다대일 관계 정의</li>
+</ul>
+<p><strong>→ 외래키와 대표키의 연결로 테이블 간 관계 생성</strong></p>
+<p><strong>조회 SQL 코드</strong></p>
+<ul>
+<li>특정 게시글의 모든 댓글 조회: SELECT * FROM comment WHERE article_id = 1;</li>
+<li>특정 닉네임의 모든 댓글 조회: SELECT * FROM comment WHERE nickname='호야';</li>
+</ul>
+<h3>댓글 리파지터리 생성</h3>
+<p>repository 디렉터리 안, CommentRepository 생성</p>
+<div class="highlight"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="kd">interface</span> <span class="nc">CommentRepository</span><span class="w"> </span><span class="kd">extends</span><span class="w"> </span><span class="n">JpaRepository</span><span class="o">&lt;</span><span class="n">Comment</span><span class="p">,</span><span class="w"> </span><span class="n">Long</span><span class="o">&gt;</span><span class="w"> </span><span class="p">{</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<ul>
+<li>JpaRepository를 상속 받음: ListCrudRepository(엔티티 CRUD 기능) + ListPagingAndSortingRepostiory(엔티티 페이징 및 정렬 기능)</li>
+</ul>
+<h4>네이티브 쿼리 메서드</h4>
+<p>SQL 쿼리를 실행할 수 있게 하는 리파지터리의 메서드</p>
+<ul>
+<li>@Query 어노테이션</li>
+<li>orm.xml 파일</li>
+</ul>
+<h4>특정 게시물의 모든 댓글 조회 (@Query 어노테이션)</h4>
+<div class="highlight"><pre><span></span><code><span class="w">    </span><span class="nd">@Query</span><span class="p">(</span><span class="n">value</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"select * from comment where article_id = :articleId"</span><span class="p">,</span><span class="w"> </span><span class="n">nativeQuery</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">true</span><span class="p">)</span>
+<span class="w">    </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Comment</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">findByArticleId</span><span class="p">(</span><span class="n">Long</span><span class="w"> </span><span class="n">articleId</span><span class="p">);</span>
+</code></pre></div>
+
+<ul>
+<li>@Query 어노테이션:<ul>
+<li>value:  실행하려는 SQL문 (매개변수 앞에는 :(콜론) 필요)</li>
+<li>nativeQuery = true: (기존) JPQL 객체 지향 언어로 쿼리 처리 → (변경) SQL 쿼리 처리</li>
+</ul>
+</li>
+<li>List<Comment> 반환</li>
+</ul>
+<h4>특정 닉네임의 모든 댓글 조회 (orm.xml 파일)</h4>
+<p><strong>CommentRepository</strong></p>
+<div class="highlight"><pre><span></span><code><span class="w">    </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Comment</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">findByNickname</span><span class="p">(</span><span class="n">String</span><span class="w"> </span><span class="n">nickname</span><span class="p">);</span>
+</code></pre></div>
+
+<ul>
+<li>List<Comment> 반환</li>
+</ul>
+<p><strong>orm.xml</strong></p>
+<div class="highlight"><pre><span></span><code><span class="cp">&lt;?xml version="1.0" encoding="utf-8" ?&gt;</span>
+<span class="nt">&lt;entity-mappings</span><span class="w"> </span><span class="na">xmlns=</span><span class="s">"https://jakarta.ee/xml/ns/persistence/orm"</span>
+<span class="w">                 </span><span class="na">xmlns:xsi=</span><span class="s">"http://www.w3.org/2001/XMLSchema-instance"</span>
+<span class="w">                 </span><span class="na">xsi:schemaLocation=</span><span class="s">"https://jakarta.ee/xml/ns/persistence/orm</span>
+<span class="s">                    https://jakarta.ee/xml/ns/persistence/orm/orm_3_0.xsd"</span>
+<span class="w">                 </span><span class="na">version=</span><span class="s">"3.0"</span><span class="nt">&gt;</span>
+<span class="w">    </span><span class="nt">&lt;named-native-query</span><span class="w"> </span><span class="na">name=</span><span class="s">"Comment.findByNickname"</span>
+<span class="w">                        </span><span class="na">result-class=</span><span class="s">"com.example.firstproject.entity.Comment"</span><span class="nt">&gt;</span>
+<span class="w">        </span><span class="nt">&lt;query&gt;</span>
+<span class="w">            </span><span class="cp">&lt;![CDATA[</span>
+<span class="cp">                SELECT * FROM comment WHERE nickname = :nickname</span>
+<span class="cp">            ]]&gt;</span>
+<span class="w">        </span><span class="nt">&lt;/query&gt;</span>
+<span class="w">    </span><span class="nt">&lt;/named-native-query&gt;</span>
+<span class="nt">&lt;/entity-mappings&gt;</span>
+</code></pre></div>
+
+<ul>
+<li>named-native-query<ul>
+<li>name 속성: 쿼리 수행 엔티티의 메서드명</li>
+<li>result-class 속성: 반환하는 타입(여기서는 엔티티)의 경로</li>
+</ul>
+</li>
+<li>query: <![CDATA[쿼리]]>로 SQL을 문자 그대로 쓰도록 함</li>
+</ul>
+<h3>댓글 리파지터리 테스트</h3>
+<h4>테스트 파일 생성</h4>
+<ul>
+<li>테스팅 라이브러리 JUnit5 사용</li>
+<li>findByArticleId, findByNickname 모두 체크 후 생성</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="nd">@DataJpaTest</span><span class="w"> </span><span class="c1">//해당 클래스를 JPA와 연동하여 테스트</span>
+<span class="kd">class</span> <span class="nc">CommentRepositoryTest</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Autowired</span>
+<span class="w">    </span><span class="n">CommentRepository</span><span class="w"> </span><span class="n">commentRepository</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<ul>
+<li>@DataJpaTest 어노테이션: 리파지터리 테스트이므로 JPA와 연동하여 테스트한다고 선언</li>
+<li>리파지터리 객체 선언 및 주입</li>
+</ul>
+<h4>findByArticleId() 테스트</h4>
+<div class="highlight"><pre><span></span><code><span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="nd">@DisplayName</span><span class="p">(</span><span class="s">"특정 게시글의 모든 댓글 조회"</span><span class="p">)</span><span class="w">    </span><span class="c1">//메서드명을 직접 수정하지 않고 테스트 이름 붙일 때</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">findByArticleId</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="cm">/*Case 1: 4번 게시글의 모든 댓글 조회*/</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">//1. 입력 데이터 준비</span>
+<span class="w">            </span><span class="n">Long</span><span class="w"> </span><span class="n">articleId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">4L</span><span class="p">;</span>
+<span class="w">            </span><span class="c1">//2. 실제 데이터</span>
+<span class="w">            </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Comment</span><span class="o">&gt;</span><span class="w"> </span><span class="n">comments</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">commentRepository</span><span class="p">.</span><span class="na">findByArticleId</span><span class="p">(</span><span class="n">articleId</span><span class="p">);</span>
+<span class="w">            </span><span class="c1">//3. 예상 데이터</span>
+<span class="w">            </span><span class="n">Article</span><span class="w"> </span><span class="n">article</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Article</span><span class="p">(</span><span class="mi">4L</span><span class="p">,</span><span class="w"> </span><span class="s">"저녁메뉴투표좀"</span><span class="p">,</span><span class="w"> </span><span class="s">"떡볶이vs치킨"</span><span class="p">);</span>
+<span class="w">            </span><span class="n">Comment</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Comment</span><span class="p">(</span><span class="mi">1L</span><span class="p">,</span><span class="s">"루미"</span><span class="p">,</span><span class="w"> </span><span class="s">"떡볶이 ㄱㄱ"</span><span class="p">,</span><span class="w"> </span><span class="n">article</span><span class="p">);</span>
+<span class="w">            </span><span class="n">Comment</span><span class="w"> </span><span class="n">b</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Comment</span><span class="p">(</span><span class="mi">2L</span><span class="p">,</span><span class="s">"치킨프로텍터"</span><span class="p">,</span><span class="w"> </span><span class="s">"치킨이지"</span><span class="p">,</span><span class="w"> </span><span class="n">article</span><span class="p">);</span>
+<span class="w">            </span><span class="n">Comment</span><span class="w"> </span><span class="n">c</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Comment</span><span class="p">(</span><span class="mi">3L</span><span class="p">,</span><span class="s">"뽀로로"</span><span class="p">,</span><span class="w"> </span><span class="s">"피자마싯겟다"</span><span class="p">,</span><span class="w"> </span><span class="n">article</span><span class="p">);</span>
+<span class="w">            </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Comment</span><span class="o">&gt;</span><span class="w"> </span><span class="n">expected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Arrays</span><span class="p">.</span><span class="na">asList</span><span class="p">(</span><span class="n">a</span><span class="p">,</span><span class="n">b</span><span class="p">,</span><span class="n">c</span><span class="p">);</span>
+<span class="w">            </span><span class="c1">//4. 비교 및 검증</span>
+<span class="w">            </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">comments</span><span class="p">.</span><span class="na">toString</span><span class="p">(),</span><span class="w"> </span><span class="n">expected</span><span class="p">.</span><span class="na">toString</span><span class="p">(),</span><span class="w"> </span><span class="s">"4번 글의 모든 댓글을 출력!"</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>성공 1</strong></p>
+<ul>
+<li>@DisplayName 어노테이션: 메서드명을 직접 수정하지 않고, 테스트에 이름 붙임</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="cm">/*Case 2: 댓글이 없는 게시글의 댓글 조회 */</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">//1. 입력 데이터 준비</span>
+<span class="w">            </span><span class="n">Long</span><span class="w"> </span><span class="n">articleId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="mi">1L</span><span class="p">;</span>
+<span class="w">            </span><span class="c1">//2. 실제 데이터</span>
+<span class="w">            </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Comment</span><span class="o">&gt;</span><span class="w"> </span><span class="n">comments</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">commentRepository</span><span class="p">.</span><span class="na">findByArticleId</span><span class="p">(</span><span class="n">articleId</span><span class="p">);</span>
+<span class="w">            </span><span class="c1">//3. 예상 데이터</span>
+<span class="w">            </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Comment</span><span class="o">&gt;</span><span class="w"> </span><span class="n">expected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Arrays</span><span class="p">.</span><span class="na">asList</span><span class="p">();</span>
+<span class="w">            </span><span class="c1">//4. 비교 및 검증</span>
+<span class="w">            </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">comments</span><span class="p">.</span><span class="na">toString</span><span class="p">(),</span><span class="w"> </span><span class="n">expected</span><span class="p">.</span><span class="na">toString</span><span class="p">(),</span><span class="w"> </span><span class="s">"1번 글은 댓글이 없음"</span><span class="p">);</span><span class="w">  </span><span class="c1">//반환값이 빈 배열이므로 toString() ㄱㄴ</span>
+<span class="w">        </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>실패 1</strong></p>
+<div class="highlight"><pre><span></span><code><span class="w"> </span><span class="cm">/*Case 5: -1번 게시글의 모든 댓글 조회*/</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">//1. 입력 데이터 준비</span>
+<span class="w">            </span><span class="n">Long</span><span class="w"> </span><span class="n">articleId</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="o">-</span><span class="mi">1L</span><span class="p">;</span>
+<span class="w">            </span><span class="c1">//2. 실제 데이터</span>
+<span class="w">            </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Comment</span><span class="o">&gt;</span><span class="w"> </span><span class="n">comments</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">commentRepository</span><span class="p">.</span><span class="na">findByArticleId</span><span class="p">(</span><span class="n">articleId</span><span class="p">);</span>
+<span class="w">            </span><span class="c1">//3. 예상 데이터</span>
+<span class="w">            </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Comment</span><span class="o">&gt;</span><span class="w"> </span><span class="n">expected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Arrays</span><span class="p">.</span><span class="na">asList</span><span class="p">();</span>
+<span class="w">            </span><span class="c1">//4. 비교 및 검증</span>
+<span class="w">            </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">comments</span><span class="p">.</span><span class="na">toString</span><span class="p">(),</span><span class="w"> </span><span class="n">expected</span><span class="p">.</span><span class="na">toString</span><span class="p">(),</span><span class="w"> </span><span class="s">"-1번 글이 없음"</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>실패 2</strong></p>
+<h4>findByNickname() 테스트</h4>
+<div class="highlight"><pre><span></span><code><span class="w">    </span><span class="nd">@Test</span>
+<span class="w">    </span><span class="nd">@DisplayName</span><span class="p">(</span><span class="s">"특정 닉네임의 모든 댓글 조회"</span><span class="p">)</span><span class="w">    </span><span class="c1">//메서드명을 직접 수정하지 않고 테스트 이름 붙일 때</span>
+<span class="w">    </span><span class="kt">void</span><span class="w"> </span><span class="nf">findByNickname</span><span class="p">()</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="cm">/*Case 1: 루미의 모든 댓글 조회*/</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">//1. 입력 데이터 준비</span>
+<span class="w">            </span><span class="n">String</span><span class="w"> </span><span class="n">nickname</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">"루미"</span><span class="p">;</span>
+<span class="w">            </span><span class="c1">//2. 실제 데이터</span>
+<span class="w">            </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Comment</span><span class="o">&gt;</span><span class="w"> </span><span class="n">comments</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">commentRepository</span><span class="p">.</span><span class="na">findByNickname</span><span class="p">(</span><span class="n">nickname</span><span class="p">);</span>
+<span class="w">            </span><span class="c1">//3. 예상 데이터</span>
+<span class="w">            </span><span class="n">Comment</span><span class="w"> </span><span class="n">a</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Comment</span><span class="p">(</span><span class="mi">1L</span><span class="p">,</span><span class="s">"루미"</span><span class="p">,</span><span class="w"> </span><span class="s">"떡볶이 ㄱㄱ"</span><span class="p">,</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Article</span><span class="p">(</span><span class="mi">4L</span><span class="p">,</span><span class="w"> </span><span class="s">"저녁메뉴투표좀"</span><span class="p">,</span><span class="w"> </span><span class="s">"떡볶이vs치킨"</span><span class="p">));</span>
+<span class="w">            </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Comment</span><span class="o">&gt;</span><span class="w"> </span><span class="n">expected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Arrays</span><span class="p">.</span><span class="na">asList</span><span class="p">(</span><span class="n">a</span><span class="p">);</span>
+<span class="w">            </span><span class="c1">//4. 비교 및 검증</span>
+<span class="w">            </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">comments</span><span class="p">.</span><span class="na">toString</span><span class="p">(),</span><span class="w"> </span><span class="n">expected</span><span class="p">.</span><span class="na">toString</span><span class="p">(),</span><span class="w"> </span><span class="s">"루미의 모든 댓글 출력"</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>성공 1</strong></p>
+<div class="highlight"><pre><span></span><code><span class="cm">/*Case 4: Park의 모든 댓글 조회*/</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">//1. 입력 데이터 준비</span>
+<span class="w">            </span><span class="n">String</span><span class="w"> </span><span class="n">nickname</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="kc">null</span><span class="p">;</span>
+<span class="w">            </span><span class="c1">//2. 실제 데이터</span>
+<span class="w">            </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Comment</span><span class="o">&gt;</span><span class="w"> </span><span class="n">comments</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">commentRepository</span><span class="p">.</span><span class="na">findByNickname</span><span class="p">(</span><span class="n">nickname</span><span class="p">);</span>
+<span class="w">            </span><span class="c1">//3. 예상 데이터</span>
+<span class="w">            </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Comment</span><span class="o">&gt;</span><span class="w"> </span><span class="n">expected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Arrays</span><span class="p">.</span><span class="na">asList</span><span class="p">();</span>
+<span class="w">            </span><span class="c1">//4. 비교 및 검증</span>
+<span class="w">            </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">comments</span><span class="p">.</span><span class="na">toString</span><span class="p">(),</span><span class="w"> </span><span class="n">expected</span><span class="p">.</span><span class="na">toString</span><span class="p">(),</span><span class="w"> </span><span class="s">"null의 댓글은 없음"</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>실패 1</strong></p>
+<div class="highlight"><pre><span></span><code><span class="cm">/*Case 5: ""의 모든 댓글 조회*/</span>
+<span class="w">        </span><span class="p">{</span>
+<span class="w">            </span><span class="c1">//1. 입력 데이터 준비</span>
+<span class="w">            </span><span class="n">String</span><span class="w"> </span><span class="n">nickname</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="s">""</span><span class="p">;</span>
+<span class="w">            </span><span class="c1">//2. 실제 데이터</span>
+<span class="w">            </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Comment</span><span class="o">&gt;</span><span class="w"> </span><span class="n">comments</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">commentRepository</span><span class="p">.</span><span class="na">findByNickname</span><span class="p">(</span><span class="n">nickname</span><span class="p">);</span>
+<span class="w">            </span><span class="c1">//3. 예상 데이터</span>
+<span class="w">            </span><span class="n">List</span><span class="o">&lt;</span><span class="n">Comment</span><span class="o">&gt;</span><span class="w"> </span><span class="n">expected</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Arrays</span><span class="p">.</span><span class="na">asList</span><span class="p">();</span>
+<span class="w">            </span><span class="c1">//4. 비교 및 검증</span>
+<span class="w">            </span><span class="n">assertEquals</span><span class="p">(</span><span class="n">comments</span><span class="p">.</span><span class="na">toString</span><span class="p">(),</span><span class="w"> </span><span class="n">expected</span><span class="p">.</span><span class="na">toString</span><span class="p">(),</span><span class="w"> </span><span class="s">"닉네임 없음"</span><span class="p">);</span>
+<span class="w">        </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>실패 2</strong></p>
+<h4>댓글 REST API 설계</h4>
+<ul>
+<li>생성: POST /articles/articleId/comments</li>
+<li>조회: GET /articles/articleId/comments</li>
+<li>수정: PATCH /comments/id</li>
+<li>삭제: DELETE /comments/id</li>
+</ul>
+<h3>댓글 컨트롤러와 서비스 생성</h3>
+<div class="highlight"><pre><span></span><code><span class="nd">@RestController</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">CommentApiController</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Autowired</span>
+<span class="w">    </span><span class="n">CommentService</span><span class="w"> </span><span class="n">commentService</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>api 디렉터리 안, CommentApiController 생성</strong></p>
+<div class="highlight"><pre><span></span><code><span class="nd">@Service</span>
+<span class="kd">public</span><span class="w"> </span><span class="kd">class</span> <span class="nc">CommentService</span><span class="w"> </span><span class="p">{</span>
+<span class="w">    </span><span class="nd">@Autowired</span>
+<span class="w">    </span><span class="n">CommentRepository</span><span class="w"> </span><span class="n">commentRepository</span><span class="p">;</span>
+<span class="w">    </span><span class="nd">@Autowired</span>
+<span class="w">    </span><span class="n">ArticleRepository</span><span class="w"> </span><span class="n">articleRepository</span><span class="p">;</span>
+<span class="p">}</span>
+</code></pre></div>
+
+<p><strong>service 디렉터리 안, CommentService 생성</strong></p>
+<ul>
+<li>ArticleRepository: 클라이언트로부터 전달받는 Long articleId로 Article을 조회해야하므로 선언</li>
+</ul>
+<h4>댓글 조회 기능 구현</h4>
+<div class="highlight"><pre><span></span><code><span class="nd">@GetMapping</span><span class="p">(</span><span class="s">"/api/articles/{articleId}/comments"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">ResponseEntity</span><span class="o">&lt;</span><span class="n">List</span><span class="o">&lt;</span><span class="n">CommentDto</span><span class="o">&gt;&gt;</span><span class="w"> </span><span class="nf">comments</span><span class="p">(</span><span class="nd">@PathVariable</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">articleId</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">//서비스에 전달</span>
+<span class="w">        </span><span class="n">List</span><span class="o">&lt;</span><span class="n">CommentDto</span><span class="o">&gt;</span><span class="w"> </span><span class="n">dtos</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">commentService</span><span class="p">.</span><span class="na">comments</span><span class="p">(</span><span class="n">articleId</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">//결과 응답</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">ResponseEntity</span><span class="p">.</span><span class="na">status</span><span class="p">(</span><span class="n">HttpStatus</span><span class="p">.</span><span class="na">OK</span><span class="p">).</span><span class="na">body</span><span class="p">(</span><span class="n">dtos</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>CommentApiController</strong></p>
+<div class="highlight"><pre><span></span><code><span class="c1">//댓글 조회</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">List</span><span class="o">&lt;</span><span class="n">CommentDto</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">comments</span><span class="p">(</span><span class="n">Long</span><span class="w"> </span><span class="n">articleId</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">//댓글 조회 -&gt; dto 변환 -&gt; 리턴</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">commentRepository</span><span class="p">.</span><span class="na">findByArticleId</span><span class="p">(</span><span class="n">articleId</span><span class="p">)</span>
+<span class="w">                </span><span class="p">.</span><span class="na">stream</span><span class="p">()</span>
+<span class="w">                </span><span class="p">.</span><span class="na">map</span><span class="p">(</span><span class="n">comment</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="n">CommentDto</span><span class="p">.</span><span class="na">createCommentDto</span><span class="p">(</span><span class="n">comment</span><span class="p">))</span>
+<span class="w">                </span><span class="p">.</span><span class="na">collect</span><span class="p">(</span><span class="n">Collectors</span><span class="p">.</span><span class="na">toList</span><span class="p">());</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>CommentRepository</strong></p>
+<ul>
+<li>findByArticleId() 메서드로 해당 게시글의 댓글 모두 가져옴 (List<Comment>형)</li>
+<li>스트림화 및 매핑: createCommentDto() 메서드로 엔티티 리스트 → DTO 리스트</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="n">CommentDto</span><span class="w"> </span><span class="nf">createCommentDto</span><span class="p">(</span><span class="n">Comment</span><span class="w"> </span><span class="n">c</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">CommentDto</span><span class="p">(</span><span class="n">c</span><span class="p">.</span><span class="na">getId</span><span class="p">(),</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="na">getNickname</span><span class="p">(),</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="na">getBody</span><span class="p">(),</span><span class="w"> </span><span class="n">c</span><span class="p">.</span><span class="na">getArticle</span><span class="p">().</span><span class="na">getId</span><span class="p">());</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>CommentDto (dto 디렉터리 안 = 이전의 Form 파일들과 비슷한 역할)</strong></p>
+<ul>
+<li>createCommentDto(): DTO 생성 (이때, 마지막 필드는 Long articleId이므로, 엔티티의 article에서 id만 얻어 넣음)</li>
+</ul>
+<h4>댓글 생성 기능 구현</h4>
+<div class="highlight"><pre><span></span><code><span class="nd">@PostMapping</span><span class="p">(</span><span class="s">"/api/articles/{articleId}/comments"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">ResponseEntity</span><span class="o">&lt;</span><span class="n">CommentDto</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span><span class="nd">@PathVariable</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">articleId</span><span class="p">,</span><span class="w"> </span><span class="nd">@RequestBody</span><span class="w"> </span><span class="n">CommentDto</span><span class="w"> </span><span class="n">dto</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">CommentDto</span><span class="w"> </span><span class="n">created</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">commentService</span><span class="p">.</span><span class="na">create</span><span class="p">(</span><span class="n">articleId</span><span class="p">,</span><span class="w"> </span><span class="n">dto</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">ResponseEntity</span><span class="p">.</span><span class="na">status</span><span class="p">(</span><span class="n">HttpStatus</span><span class="p">.</span><span class="na">OK</span><span class="p">).</span><span class="na">body</span><span class="p">(</span><span class="n">created</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>CommentApiService</strong></p>
+<div class="highlight"><pre><span></span><code><span class="c1">//댓글 생성</span>
+<span class="w">    </span><span class="nd">@Transactional</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">CommentDto</span><span class="w"> </span><span class="nf">create</span><span class="p">(</span><span class="n">Long</span><span class="w"> </span><span class="n">articleId</span><span class="p">,</span><span class="w"> </span><span class="n">CommentDto</span><span class="w"> </span><span class="n">dto</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">//게시글 조회 및 예외 발생</span>
+<span class="w">        </span><span class="n">Article</span><span class="w"> </span><span class="n">article</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">articleRepository</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">articleId</span><span class="p">).</span><span class="na">orElseThrow</span><span class="p">(()</span><span class="w"> </span><span class="o">-&gt;</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalArgumentException</span><span class="p">(</span><span class="s">"댓글 생성 실패. 대상 게시글이 존재하지 않음"</span><span class="p">));</span>
+<span class="w">        </span><span class="c1">//댓글 엔티티 생성</span>
+<span class="w">        </span><span class="n">Comment</span><span class="w"> </span><span class="n">comment</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">Comment</span><span class="p">.</span><span class="na">createComment</span><span class="p">(</span><span class="n">dto</span><span class="p">,</span><span class="w"> </span><span class="n">article</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">//댓글 엔티티를 DB에 저장</span>
+<span class="w">        </span><span class="n">Comment</span><span class="w"> </span><span class="n">saved</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">commentRepository</span><span class="p">.</span><span class="na">save</span><span class="p">(</span><span class="n">comment</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">//DTO로 변환해 반환</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">CommentDto</span><span class="p">.</span><span class="na">createCommentDto</span><span class="p">(</span><span class="n">saved</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>CommentService</strong></p>
+<ul>
+<li>articleRepository로 Article 조회 후, 존재하지 않을 경우 바로 예외 처리</li>
+<li>createComment(): DTO → 엔티티 변환 (엔티티 생성 시, Article 객체 필요)</li>
+<li>저장 후 전달 받은 엔티티를 DTO로 변환하여 리턴</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="kd">static</span><span class="w"> </span><span class="n">Comment</span><span class="w"> </span><span class="nf">createComment</span><span class="p">(</span><span class="n">CommentDto</span><span class="w"> </span><span class="n">dto</span><span class="p">,</span><span class="w"> </span><span class="n">Article</span><span class="w"> </span><span class="n">article</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="c1">//예외</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">dto</span><span class="p">.</span><span class="na">getId</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalArgumentException</span><span class="p">(</span><span class="s">"댓글 생성 실패. 댓글의 id가 없어야 합니다."</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">dto</span><span class="p">.</span><span class="na">getArticleId</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">article</span><span class="p">.</span><span class="na">getId</span><span class="p">())</span>
+<span class="w">            </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalArgumentException</span><span class="p">(</span><span class="s">"댓글 생성 실패. 게시글의 id가 잘못되었습니다."</span><span class="p">);</span>
+<span class="w">        </span><span class="c1">//반환</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">Comment</span><span class="p">(</span><span class="n">dto</span><span class="p">.</span><span class="na">getId</span><span class="p">(),</span><span class="w"> </span><span class="n">dto</span><span class="p">.</span><span class="na">getNickname</span><span class="p">(),</span><span class="w"> </span><span class="n">dto</span><span class="p">.</span><span class="na">getBody</span><span class="p">(),</span><span class="w"> </span><span class="n">article</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>Comment</strong></p>
+<ul>
+<li>createComment(): 클라이언트로 전달받은 DTO → 엔티티 변환<ul>
+<li>예외처리: DTO에 id가 있을 때 / DTO의 articleId와 article(URL 매개변수로 조회한 Article)의 id가 일치하지 않을 때</li>
+<li>→ throw new IllegalArgumentException()로 예외처리</li>
+</ul>
+</li>
+</ul>
+<h4>댓글 수정 기능 구현</h4>
+<div class="highlight"><pre><span></span><code><span class="nd">@PatchMapping</span><span class="p">(</span><span class="s">"/api/comments/{id}"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">ResponseEntity</span><span class="o">&lt;</span><span class="n">CommentDto</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="nd">@PathVariable</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="nd">@RequestBody</span><span class="w"> </span><span class="n">CommentDto</span><span class="w"> </span><span class="n">dto</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">CommentDto</span><span class="w"> </span><span class="n">updated</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">commentService</span><span class="p">.</span><span class="na">update</span><span class="p">(</span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">dto</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">ResponseEntity</span><span class="p">.</span><span class="na">status</span><span class="p">(</span><span class="n">HttpStatus</span><span class="p">.</span><span class="na">OK</span><span class="p">).</span><span class="na">body</span><span class="p">(</span><span class="n">updated</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>CommentApiService</strong></p>
+<div class="highlight"><pre><span></span><code><span class="c1">//댓글 수정</span>
+<span class="w">    </span><span class="nd">@Transactional</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">CommentDto</span><span class="w"> </span><span class="nf">update</span><span class="p">(</span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">,</span><span class="w"> </span><span class="n">CommentDto</span><span class="w"> </span><span class="n">dto</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Comment</span><span class="w"> </span><span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">commentRepository</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">id</span><span class="p">).</span><span class="na">orElseThrow</span><span class="p">(()</span><span class="o">-&gt;</span><span class="k">new</span><span class="w"> </span><span class="n">IllegalArgumentException</span><span class="p">(</span><span class="s">"댓글 수정 실패. 대상 댓글이 없습니다."</span><span class="p">));</span>
+<span class="w">        </span><span class="n">target</span><span class="p">.</span><span class="na">patch</span><span class="p">(</span><span class="n">dto</span><span class="p">,</span><span class="w"> </span><span class="n">id</span><span class="p">);</span>
+<span class="w">        </span><span class="n">Comment</span><span class="w"> </span><span class="n">updated</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">commentRepository</span><span class="p">.</span><span class="na">save</span><span class="p">(</span><span class="n">target</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">CommentDto</span><span class="p">.</span><span class="na">createCommentDto</span><span class="p">(</span><span class="n">updated</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>CommentService</strong></p>
+<ul>
+<li>URL로부터 받아온 id로 해당 Comment 엔티티 조회 후 존재하지 않으면 바로 예외 처리</li>
+<li>patch(): DTO의 내용을 기반으로 target(Comment 엔티티) 수정 (nickname, body만 확인하므로 엔티티 변환 필요 X)</li>
+</ul>
+<div class="highlight"><pre><span></span><code><span class="kd">public</span><span class="w"> </span><span class="kt">void</span><span class="w"> </span><span class="nf">patch</span><span class="p">(</span><span class="n">CommentDto</span><span class="w"> </span><span class="n">dto</span><span class="p">,</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">commentId</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">dto</span><span class="p">.</span><span class="na">getId</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="n">commentId</span><span class="p">)</span><span class="w"> </span><span class="k">throw</span><span class="w"> </span><span class="k">new</span><span class="w"> </span><span class="n">IllegalArgumentException</span><span class="p">(</span><span class="s">"댓글 생성 실패. 댓글의 id가 잘못되었습니다."</span><span class="p">);</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">dto</span><span class="p">.</span><span class="na">getNickname</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="na">nickname</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dto</span><span class="p">.</span><span class="na">getNickname</span><span class="p">();</span>
+<span class="w">        </span><span class="k">if</span><span class="w"> </span><span class="p">(</span><span class="n">dto</span><span class="p">.</span><span class="na">getBody</span><span class="p">()</span><span class="w"> </span><span class="o">!=</span><span class="w"> </span><span class="kc">null</span><span class="p">)</span><span class="w"> </span><span class="k">this</span><span class="p">.</span><span class="na">body</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">dto</span><span class="p">.</span><span class="na">getBody</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>Comment</strong></p>
+<ul>
+<li>patch(): 클라이언트로부터 전달받은 DTO에 내용이 있으면 덮어씀<ul>
+<li>예외처리: DTO의 아이디가 (URL의 id로 조회한)Comment의 id와 일치하지 않을 때</li>
+</ul>
+</li>
+</ul>
+<h4>댓글 삭제 기능 구현</h4>
+<div class="highlight"><pre><span></span><code><span class="nd">@DeleteMapping</span><span class="p">(</span><span class="s">"/api/comments/{id}"</span><span class="p">)</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">ResponseEntity</span><span class="o">&lt;</span><span class="n">CommentDto</span><span class="o">&gt;</span><span class="w"> </span><span class="nf">delete</span><span class="p">(</span><span class="nd">@PathVariable</span><span class="w"> </span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">CommentDto</span><span class="w"> </span><span class="n">deleted</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">commentService</span><span class="p">.</span><span class="na">delete</span><span class="p">(</span><span class="n">id</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">ResponseEntity</span><span class="p">.</span><span class="na">status</span><span class="p">(</span><span class="n">HttpStatus</span><span class="p">.</span><span class="na">NO_CONTENT</span><span class="p">).</span><span class="na">build</span><span class="p">();</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>CommentApiService</strong></p>
+<div class="highlight"><pre><span></span><code><span class="nd">@Transactional</span>
+<span class="w">    </span><span class="c1">//댓글 삭제</span>
+<span class="w">    </span><span class="kd">public</span><span class="w"> </span><span class="n">CommentDto</span><span class="w"> </span><span class="nf">delete</span><span class="p">(</span><span class="n">Long</span><span class="w"> </span><span class="n">id</span><span class="p">)</span><span class="w"> </span><span class="p">{</span>
+<span class="w">        </span><span class="n">Comment</span><span class="w"> </span><span class="n">target</span><span class="w"> </span><span class="o">=</span><span class="w"> </span><span class="n">commentRepository</span><span class="p">.</span><span class="na">findById</span><span class="p">(</span><span class="n">id</span><span class="p">).</span><span class="na">orElseThrow</span><span class="p">(()</span><span class="o">-&gt;</span><span class="k">new</span><span class="w"> </span><span class="n">IllegalArgumentException</span><span class="p">(</span><span class="s">"댓글 삭제 실패. 대상 댓글이 없습니다."</span><span class="p">));</span>
+<span class="w">        </span><span class="n">commentRepository</span><span class="p">.</span><span class="na">delete</span><span class="p">(</span><span class="n">target</span><span class="p">);</span>
+<span class="w">        </span><span class="k">return</span><span class="w"> </span><span class="n">CommentDto</span><span class="p">.</span><span class="na">createCommentDto</span><span class="p">(</span><span class="n">target</span><span class="p">);</span>
+<span class="w">    </span><span class="p">}</span>
+</code></pre></div>
+
+<p><strong>CommentService</strong></p>
+<ul>
+<li>URL로부터 받아온 id로 해당 Comment 엔티티 조회 후 존재하지 않으면 바로 예외 처리</li>
+</ul>
+<h3>댓글 뷰 페이지 구현</h3>
+<p>HTML, CSS, JS (프론트엔트) 관련 내용이 대부분이라 학습은 했으나, 생략합니다.</p>
+<p><strong>트리거 버튼 속성</strong></p>
+<ul>
+<li>data-bs-toggle="modal": 모달의 토글(ON/OFF 제어)</li>
+<li>data-bs-target="#modalId": 해당 id의 모달 실행</li>
+</ul>
+<p><strong>트리거 데이터 전달</strong></p>
+<p>'data-'(데이터 속성): HTML 요소에 추가 정보 저장</p>
+<ul>
+<li>data-bs-id: 현재 댓글의 id 값을 요소에 저장</li>
+</ul>
+<p>→ target.getAttribute()로 가져옴</p>
+<p><strong>모달</strong></p>
+<ul>
+<li>"show.bs.modal": 모달이 열리기 직전 발생하는 이벤트</li>
+<li>"shown.bs.modal": 모달이 표시된 후 실행되는 이벤트</li>
+<li>"hide.bs.modal": 모달이 숨겨지기 직전 실행되는 이벤트</li>
+<li>"hidden.bs.modal": 모달이 숨겨진 후 실행되는 이벤트</li>
+<li>window.location.reload(): 웹 페이지 새로 고침</li>
+</ul>
+<p>꺄아아 교재 하나 끝냈어...</p>
+<p>되게 자세하고 반복적으로 알려주는 교재였지만, 내가 알고 싶은 부분의 25% 정도만 있어서 다른 책도 샀어</p>
+<p>실제 프로젝트 개발을 위해서는 외부 DB 연동이나, 보안(회원 관리...토큰 이런 거)도 더 공부해야할 것 같아</p>
+<p>그래두 REST API 구현하고 DB 데이터 수정할 수 있게 된 것만으로도 너무 기쁘다...</p>
+<hr />
+<blockquote>
+<p>참고: 《코딩 자율학습 스프링 부트 3 자바 백엔드 개발 입문》(저자: 홍팍)</p>
+</blockquote>
+<p><em>2025년 8월 28일부터 9월 1일까지 네이버 블로그에 하루 한 편씩 올린 글을 한 편으로 묶어 옮겨 왔습니다. 원문: <a href="https://blog.naver.com/viva-1a-vida/223987123251">1일차</a> · <a href="https://blog.naver.com/viva-1a-vida/223988085810">2일차</a> · <a href="https://blog.naver.com/viva-1a-vida/223989259088">3일차</a> · <a href="https://blog.naver.com/viva-1a-vida/223990272040">4일차</a> · <a href="https://blog.naver.com/viva-1a-vida/223991384808">5일차</a></em></p>
+<p>관련 저장소: <a href="https://github.com/mingging27/springboot_study">mingging27/springboot_study</a></p>
+    </div>
+    
+    
+    <nav class="post-nav"><a class="nav-next" href="../../posts/2026-12-12-multi-ai-async-state-hub/"><span>최근 글</span>Google Docs 상태 태그로 두 AI 에이전트 비동기 협업시키기</a><a class="nav-prev" href="../../posts/2025-08-24-125-project-review/"><span>이전 글</span>정규 프로젝트 후기</a></nav>
+  </article>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>mingging27 · <a href="../../feed.xml">RSS</a> · <a href="https://github.com/mingging27">GitHub</a></p>
+    <p class="muted">GitHub Pages 와 Actions 로 돌아갑니다. 광고·추적 스크립트 없음.</p>
+  </div>
+</footer>
+<script src="../../static/app.js" defer></script>
+</body>
+</html>

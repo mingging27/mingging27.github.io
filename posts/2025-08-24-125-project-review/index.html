@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="ko" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>정규 프로젝트 후기 · mingging27.log</title>
+<meta name="description" content="경력 단절 중장년층을 위한 일자리 플랫폼 &quot;일이요(125)!&quot;에서 프론트엔드를 맡아 React, styled-components, Axios로 화면을 만들고 API를 연동한 과정과, 멀티 스텝 이력서 폼·스크랩 오류 수정 등 개발하면서 겪은 일을 정리했습니다.">
+<meta name="author" content="mingging27">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fcfcfb" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101112" media="(prefers-color-scheme: dark)">
+<meta property="og:type" content="article">
+<meta property="og:title" content="정규 프로젝트 후기 · mingging27.log">
+<meta property="og:description" content="경력 단절 중장년층을 위한 일자리 플랫폼 &quot;일이요(125)!&quot;에서 프론트엔드를 맡아 React, styled-components, Axios로 화면을 만들고 API를 연동한 과정과, 멀티 스텝 이력서 폼·스크랩 오류 수정 등 개발하면서 겪은 일을 정리했습니다.">
+<meta property="og:url" content="https://mingging27.github.io/posts/2025-08-24-125-project-review/">
+<meta property="og:site_name" content="mingging27.log">
+<meta name="twitter:card" content="summary">
+<link rel="canonical" href="https://mingging27.github.io/posts/2025-08-24-125-project-review/">
+<link rel="alternate" type="application/rss+xml" title="mingging27.log" href="../../feed.xml">
+<link rel="stylesheet" href="../../static/style.css">
+<link rel="stylesheet" href="../../static/code.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231f6f5c'/%3E%3Cpath d='M9 22V10h3.2l3.8 7 3.8-7H23v12h-2.6v-7.6L17 21h-2l-3.4-6.6V22z' fill='%23fff'/%3E%3C/svg%3E">
+<script>
+(function () {
+  try {
+    var saved = localStorage.getItem("theme");
+    var dark = window.matchMedia("(prefers-color-scheme: dark)").matches;
+    document.documentElement.dataset.theme = saved || (dark ? "dark" : "light");
+  } catch (e) {}
+})();
+</script>
+</head>
+<body>
+<header class="site-header">
+  <div class="wrap header-inner">
+    <a class="brand" href="../../">mingging27.log</a>
+    <nav class="nav">
+      <a href="../../">글</a>
+      <a href="../../tags/">태그</a>
+      <a href="../../feed.xml">RSS</a>
+      <button class="theme-toggle" type="button" data-theme-toggle aria-label="테마 바꾸기"></button>
+    </nav>
+  </div>
+</header>
+<main class="wrap">
+  <article class="post">
+    <a class="back" href="../../">← 글 목록</a>
+    <header class="post-header">
+      <h1>정규 프로젝트 후기</h1>
+      <div class="post-meta"><time datetime="2025-08-24T17:35:00+09:00">2025. 08. 24.</time><span>12분</span></div>
+      <div class="tags"><a class="pill" href="../../tags/%ED%9A%8C%EA%B3%A0/">#회고</a><a class="pill" href="../../tags/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8/">#프로젝트</a><a class="pill" href="../../tags/React/">#React</a><a class="pill" href="../../tags/%ED%94%84%EB%A1%A0%ED%8A%B8%EC%97%94%EB%93%9C/">#프론트엔드</a></div>
+    </header>
+    <div class="prose">
+<p>헤헤 정규 플젝 끝낫땅</p>
+<p>저번엔 스프링 쓰는 백 팀원들이랑 했는데 이번에는 노드 쓰는 분들이랑 해서 뭔가 새로웠어...</p>
+<p>사실 두번째 프로젝트 때 팀원들이 노드 썼는데 그땐 api 연동을 못 하고 끝났어서 이번이 노드와의 첫 만남 같았어</p>
+<h2>1. 프로젝트 소개</h2>
+<p>경력 단절된 중장년층들을 위한 일자리 플랫폼을 만들고 싶어 "일이요(125)!"를 개발했다. 일이요 개발에는 프론트 2명, 백 3명이 참여했고, 나는 프론트로 들어가서 React, styled-component, Axios을 사용해 화면 구현과 API 연동을 했다.</p>
+<p>주변에 새로운 일자리를 구하려는 중장년층이 많지만, 기존 일자리 플랫폼은 대부분 청년층을 타겟으로 하고 단순 구인·구직 정보 제공에 치중되어 있더라... 그러면 중장년층이 참여할 수 있는 교육 프로그램이나 맞춤형 지원 정보를 얻으려면 직접 찾아야 하는 불편함이 있는데 청년층에 비해 디지털 접근성이 떨어지는 우리 엄마, 아빠 혹은 그 윗세대들이 쉽게 정보를 얻고 이력서 작성에 도움받을 수 있는 플랫폼을 만들고 싶었어.</p>
+<p>프로젝트 기간은 길었는데, 팀원들 학교 다니느라 바빠서 제대로 한 건 5월 중순 ~ 8월 중순 이정도였다.</p>
+<p>3월쯤에 한이음 지원했는데 시작도 못 해보고 탈락해부러서 중간에 주제를 변경했어. 헤헤... 한이음은 담에 다시 도전해야지.</p>
+<ul>
+<li>5/8: 주제 회의</li>
+<li>5/15~5/24: 피그마로 UI 디자인</li>
+<li>--- 5/24 디자인 피드백 ---</li>
+<li>5/25~7/20: 리액트로 프론트 개발</li>
+<li>--- 7/20 프론트 UI 코드 합치기 ---</li>
+<li>7/21 ~ 8/20: API 연동</li>
+</ul>
+<p>이 외에도 개발 기간 동안 2번의 회의를 더 진행했고, 오류는 보통 담당자에게 직접 연락해서 해결했어.</p>
+<p>회의는 중간중간 각자 개발 진행 상황을 공유하고 발표 등 역할 분담이 필요한 업무에서 역할 분담하는 식으로 진행함!</p>
+<h2>2. 개발</h2>
+<h3>1) UI 디자인</h3>
+<ul>
+<li>로그인/회원가입</li>
+<li>이력서 (생성, 조회, 목록)</li>
+</ul>
+<p><img alt="회원가입 / 로그인" src="/static/images/125-project/01.png" /></p>
+<p><strong>회원가입 / 로그인</strong></p>
+<p><img alt="이력서 생성 페이지" src="/static/images/125-project/02.jpg" /></p>
+<p><img alt="이력서 생성 페이지" src="/static/images/125-project/03.png" /></p>
+<p><strong>이력서 생성 페이지</strong></p>
+<p>알바몬이나 알바천국 참고하면서 디자인했어.</p>
+<p>정보가 많아서 멀티 스텝 폼으로 짜는 편이 사용자가 쓰기 편할 거 같아서 이런 식으로 디자인함.</p>
+<p><img alt="이력서 조회 페이지" src="/static/images/125-project/04.png" /></p>
+<p><img alt="이력서 조회 페이지" src="/static/images/125-project/05.png" /></p>
+<p><strong>이력서 조회 페이지</strong></p>
+<h3>2) 프론트엔드 개발</h3>
+<ul>
+<li>헤더</li>
+<li>로그인, 회원가입</li>
+<li>이력서 (생성, 조회, 목록, 예시)</li>
+<li>면접 예상 질문 (생성, 조회, 목록)</li>
+<li>강점약점</li>
+</ul>
+<p><img alt="헤더" src="/static/images/125-project/06.png" /></p>
+<p><strong>헤더</strong></p>
+<p><img alt="로그인, 회원가입 페이지" src="/static/images/125-project/07.png" /></p>
+<p><img alt="로그인, 회원가입 페이지" src="/static/images/125-project/08.png" /></p>
+<p><strong>로그인, 회원가입 페이지</strong></p>
+<p><img alt="면접 예상 질문 페이지 (생성, 결과, 목록)" src="/static/images/125-project/09.png" /></p>
+<p><img alt="면접 예상 질문 페이지 (생성, 결과, 목록)" src="/static/images/125-project/10.png" /></p>
+<p><img alt="면접 예상 질문 페이지 (생성, 결과, 목록)" src="/static/images/125-project/11.png" /></p>
+<p><strong>면접 예상 질문 페이지 (생성, 결과, 목록)</strong></p>
+<p>예상 질문 컴포넌트 만들 때 애니메이션 넣으면 좋겠다 싶어서 구글링 열심히 했어...</p>
+<p>라이브러리 framer-motion 썼는데 원하는대로 됨 히히</p>
+<p>목록은 예상 질문에도 있고 이력서에도 있어서 아예 컴포넌트로 만들고 부모 컴포넌트에서 호출할 때 타입(resume, default) 넣으면 종류에 맞게 나오도록 했어 이것두 페이지네이션 라이브러리 여러 개 찾아보고 원하는 디자인으로 구현되는 거 씀 @mui/material/Pagination 이게 제일 간단하고 디자인도 다양했어</p>
+<p><img alt="강점 약점 페이지" src="/static/images/125-project/12.png" /></p>
+<p><strong>강점 약점 페이지</strong></p>
+<p>이것도 컴포넌트로 만들어서 부모 컴포넌트에서 호출할 때 종류(Sterngth, Weakness)넣으면 맞는 디자인으로 나오도록 함</p>
+<p><img alt="이력서 예시도 만들었었는데 결국 최종 코드엔 안 들어감" src="/static/images/125-project/13.png" /></p>
+<p><strong>이력서 예시도 만들었었는데 결국 최종 코드엔 안 들어감</strong></p>
+<p>테이블 태그 강의에서 배우기만 했는데 실제 프로젝트에서 처음 써봤어요</p>
+<p><img alt="이력서 상세 페이지" src="/static/images/125-project/14.png" /></p>
+<p><img alt="이력서 상세 페이지" src="/static/images/125-project/15.png" /></p>
+<p><img alt="이력서 상세 페이지" src="/static/images/125-project/16.png" /></p>
+<p><strong>이력서 상세 페이지</strong></p>
+<p>추천 키워드는 글자 크기, 위치 랜덤으로 분포하게 함</p>
+<p>그리구... 위치 결정할 때 모든 단어들이 안 겹치는 위치 최대 30번까지 찾는 로직으로 만들었어</p>
+<p><img alt="이력서 생성 페이지는 일케 구성함!" src="/static/images/125-project/17.png" /></p>
+<p><strong>이력서 생성 페이지는 일케 구성함!</strong></p>
+<p>Resume Create에서 useState로 변수, 페이지 이동 함수를 다 만들어서 각각의 페이지 컴포넌트 호출과 함께 넘겨줌</p>
+<p>-&gt;  컴포넌트(Create1, Create2...)에서 입력 받으면 set함수로 해당 변수 값 변경</p>
+<p>--&gt; Create5까지 입력 받은 후에 Resume Create가 서버로 데이터를 전달하는 로직이야...</p>
+<p>이력서 수정 페이지도 생성 페이지와 로직은 동일한데, 서버에서 데이터를 받아온 후에 기본값으로 설정해서 자식 컴포넌트로 넘겨주는 것만 추가함! 유효성 검사는 각 컴포넌트 안에 함수를 따로 생성해서 다음 버튼 눌럿을 때 유효성 검사 통과해야만 넘어가도록 함</p>
+<p><img alt="Create1 페이지" src="/static/images/125-project/18.png" /></p>
+<p><img alt="Create1 페이지" src="/static/images/125-project/19.png" /></p>
+<p><strong>Create1 페이지</strong></p>
+<p>회원정보 - 회원가입할 때 받아온 정보 자동으로 넣어주고, 필요 시에 편집 가능</p>
+<p>회원정보 편집 시, 제목 입력란이나 다음 버튼 비활성화</p>
+<p>프로그래스바 - react-step-progress-bar (라이브러리)</p>
+<p><img alt="Create2 페이지" src="/static/images/125-project/20.png" /></p>
+<p><img alt="Create2 페이지" src="/static/images/125-project/21.png" /></p>
+<p><img alt="Create2 페이지" src="/static/images/125-project/22.png" /></p>
+<p><strong>Create2 페이지</strong></p>
+<p>경력사항 - 경력 선택 시, 상세 경력 추가 박스 나타남</p>
+<p>수정 버튼 - 해당 값이 다시 입력창으로 들어가서 수정 가능</p>
+<p><img alt="Create3 페이지" src="/static/images/125-project/23.png" /></p>
+<p><img alt="Create3 페이지" src="/static/images/125-project/24.png" /></p>
+<p><strong>Create3 페이지</strong></p>
+<p>희망 근무 조건 - 무관이 기본이나 필요 시 수정 가능,</p>
+<p>근무요일 - 요일 선택의 경우, 요일 선택 버튼으로 사용자가 직접 가능한 요일 선택</p>
+<p>수정 중엔 다음으로 못 넘어가게 함</p>
+<p><img alt="Create4 페이지" src="/static/images/125-project/25.png" /></p>
+<p><img alt="Create4 페이지" src="/static/images/125-project/26.png" /></p>
+<p><strong>Create4 페이지</strong></p>
+<p>자격증, 어학성적 - 있음 선택 시에만 상세 입력 박스 뜨도록 함</p>
+<p><img alt="Create5 페이지" src="/static/images/125-project/27.png" /></p>
+<p><strong>Create5 페이지</strong></p>
+<h3>3) API 연동</h3>
+<p>UI 담당 페이지와 동일했어!!</p>
+<p>기능은 앞에서 설명했으니까 완성물만 보여줄겡</p>
+<p><img alt="로그인, 회원가입" src="/static/images/125-project/28.png" /></p>
+<p><img alt="로그인, 회원가입" src="/static/images/125-project/29.png" /></p>
+<p><strong>로그인, 회원가입</strong></p>
+<p><img alt="이력서 목록, Create1" src="/static/images/125-project/30.png" /></p>
+<p><img alt="이력서 목록, Create1" src="/static/images/125-project/31.png" /></p>
+<p><strong>이력서 목록, Create1</strong></p>
+<p><img alt="Create2" src="/static/images/125-project/32.png" /></p>
+<p><img alt="Create2" src="/static/images/125-project/33.png" /></p>
+<p><strong>Create2</strong></p>
+<p><img alt="Create3" src="/static/images/125-project/34.png" /></p>
+<p><img alt="Create3" src="/static/images/125-project/35.png" /></p>
+<p><strong>Create3</strong></p>
+<p><img alt="Create4" src="/static/images/125-project/36.png" /></p>
+<p><img alt="Create4" src="/static/images/125-project/37.png" /></p>
+<p><strong>Create4</strong></p>
+<p><img alt="Create5" src="/static/images/125-project/38.png" /></p>
+<p><strong>Create5</strong></p>
+<p><img alt="이력서 수정도 기존 이력서 내용이 입력칸 value로 들어간 거 외엔 생성과 동일한 UI, 기능입니당" src="/static/images/125-project/39.png" /></p>
+<p><strong>이력서 수정도 기존 이력서 내용이 입력칸 value로 들어간 거 외엔 생성과 동일한 UI, 기능입니당</strong></p>
+<p><img alt="이력서 상세 및 AI 분석" src="/static/images/125-project/40.png" /></p>
+<p><img alt="이력서 상세 및 AI 분석" src="/static/images/125-project/41.png" /></p>
+<p><img alt="이력서 상세 및 AI 분석" src="/static/images/125-project/42.png" /></p>
+<p><strong>이력서 상세 및 AI 분석</strong></p>
+<p>AI 분석 구성이 바뀌면서 디자인도 통일시켰어!</p>
+<h2>3. 발표</h2>
+<p>이렇게 프로젝트는 끝났구,,, 이번에도 시연 담당해서 발표했다!</p>
+<p>스크랩 기능이 이상하게 작동하는 걸 마지막 점검에서 알게 돼서 학교 가는 버스 안에서 내내 고치려고 노력했는데 결국 못 고치고, 편법으로 보여드리게 돼서 너무 아쉬웠어.</p>
+<p>교수님 피드백을 정리해보자면</p>
+<ul>
+<li>1) 중장년층을 대상으로 한 서비스인데 글씨 크기가 너무 작다.</li>
+<li>2) 시연 발표할 때 회원가입, 로그인을 생략하고 핵심 기능을 자세하게 설명해라.</li>
+<li>3) 직접 배포까지 진행해보면 좋을 것 같다.</li>
+<li>4) 발표 자료에서 다른 서비스와의 차별점 부각을 위해서는 차별점을 단순히 표로 정리하는 것보다 어떤 점에서 다른지 구체적으로 설명하는 편이 좋다.</li>
+<li>5) 아직 학부생 수준의 프로젝트라 괜찮지만 후에 기업 등에서 프로젝트 발표를 하게 되면 핵심 코드를 보여주면 안 된다. &lt;&lt; 모든 팀에게 강조하셨다...</li>
+</ul>
+<p>였오... 2, 4, 5번은 나중에 다시 발표 준비나 PPT 담당하게 되면 반영해야지!! 이번 시연 준비하면서 어디서부터 어디까지 보여주고 설명해야할지 고민 많이 했는데 교수님 말씀 듣고 명확해진 것 같아서 좋았어. 배포는 우선 방법부터 찾아보려구. 1번은.. 내가 시연 발표할 때 화면을 많이 축소하고서 해서 글씨가 과하게 작아보였던 거긴한데, 좀 더 커지면 좋을 것 같아서 나중에 시간 나면 수정하려구!!</p>
+<h2>4. 개발하면서 겪은 어려움</h2>
+<p>사실 크게는 없는데 자잘하게 고민했던 부분을 정리해보자면</p>
+<h3>AI 추천 페이지 그라데이션 border 구현</h3>
+<p><img alt="커밋 기록에서 작동하는 거 발견햇덩 헤헤..." src="/static/images/125-project/43.png" /></p>
+<p><em>커밋 기록에서 작동하는 거 발견햇덩 헤헤...</em></p>
+<p>ㅎㅎ.. 원래 디자인에서는 그라데이션 들어간 테두리 썼는데 리액트가 그라데이션 border을 지원 안 하더라...</p>
+<p>편법으로 겨우겨우 만들고 보니까 조금 깨지더라고... 그래서 아예 구성 바꾸는 김에 디자인도 같이 변경했어</p>
+<p>오히려 수정 후가 더 깔끔해서 좋았어</p>
+<h3>이력서 생성/수정 페이지 멀티 스텝 폼</h3>
+<p><img alt="일이요 화면" src="/static/images/125-project/17.png" /></p>
+<p>라이브러리를 찾아봤는데, 내가 원하는 느낌의 라이브러리가 없어서 그냥 직접 만들었어 ㅎㅎ...</p>
+<p>나중에 찾아보니까 나랑 비슷하게 구성해서 멀티스텝폼 만든 사람들이 꽤 있더라</p>
+<h3>API 연동할 때, 백 코드에서 오류가 많이 남</h3>
+<p>저번 프로젝트는 선배들이랑 해서 백 오류 3개 정도였나? 아무튼 거의 없어서 편하게 작업했는데, 이번 프로젝트에선 API 작업할 때 오류가 꽤 많아서 백 담당자랑 연락을 자주했어 헤헤... 백 코드 수정하고 API 연동 재개하느라 API 연동이 생각보다 길어지긴 했는데, 그래도 이번 기회에 백 코드 오류 원인도 많이 알게 돼서 오류 떴을 때 대처하는 능력이 길러진 것 같아. 그리고 백 코드 구성도 배울 수 있어서 앞으로 더 쉽게 API 연동할 수 있을 듯!!</p>
+<h2>5. 성과 &amp; 배운 점</h2>
+<h3>백 구성을 알게 되었다.</h3>
+<p>이번에 백 오류 같이 찾으면서 서버 구성 찾아봤는데, 어디서 DB를 정의하는지, 프론트와 데이터를 주고받는 부분은 어디인지 알게 됨.</p>
+<h3>POST 메소드의 API 연동할 때 어떤 정보가 필요한지 알게 되었다.</h3>
+<p>전에는 폼 요소가 많지 않은 페이지만 연동해서 쉬웠는데, 이번에 이력서 생성, 수정 폼같은 데이터가 아아아아주 많은 폼을 연동하면서 최대한 오류를 줄일 수 있는 방법을 알아보니, 서버의 모델 부분에서 데이터 형식, 값, 필수 여부를 미리 확인하고 연동을 하면 더 원활한 연동이 가능하다는 것을 깨달았어. 야매로 API 연동을 하다보니 이런 것도 배운 적이 없어서 내가 몰랐던 당연한 사실을 프로젝트 하면서 또 깨닫는다.</p>
+<h3>다양한 라이브러리 사용으로 개발 시간을 단축했다.</h3>
+<p>페이지 수에 비해 프론트가 적다보니 개발 양이 많아서 최대한 라이브러리 활용 가능한 부분은 활용하려고 했어. 왜 그동안 안 썼나 싶을 정도로 너무 편하고, 개발 퀄리티도 좋아짐 헤헤...</p>
+<h3>크롤링 기능 처음 써봄!!!</h3>
+<p>크롤링 기능 프론트 API 코드 합칠 때 처음 써봤는데, 이건 서버 켜기 전에 크롤러 먼저 실행시키고 해야하더라. 이렇게 또 하나 배웁니다...</p>
+<h3>페이지 간 통일성</h3>
+<p>저번 프로젝트 때 아쉬웠던 점이 다른 프론트 팀원과 개발한 페이지 간 통일성이 떨어졌던 건데, 이번 프로젝트 때는 그런 일 없도록 디자인부터 통일시킬 수 있는 목록, alert창 같은 부분은 통일시키고 시작했고, 개발하면서 조금씩 달라진 크기나 글자색은 API 연동 후에 내 코드 수정해서 맞췄어!</p>
+<h2>6. 아쉬웠던 점 &amp; 개선 아이디어</h2>
+<h3>아이디 중복 확인 + 비밀번호 변경 기능</h3>
+<p>필수까지는 아니지만 보안을 위해서는 있으면 좋았을텐데 싶던 기능이었어... 말해보긴 했는데, 백 팀원들이 AI나 크롤링 공부도 해야하다보니 이 기능까지 구현하긴 어려울 것 같다고 해서 생략했어어</p>
+<p>내가 발표할 때 화면을 축소하지 않았으면, 1번 피드백은 안 들을 수 있지 않았을까 싶어서 조금 아쉬워...</p>
+<p>그리고 시연 때 발견한 오류도 연습 때부터 여러 경우의 수를 생각해서 했다면, 미리 발견하고 고칠 수 있던 오류 같아서 너무 아쉬움이 남는다. 담당이 아닌 코드라서 어느 곳에서 오류가 나는지 감도 안 잡히고 gpt도 못 찾아서 발표 전까지 오류 수정을 못 했는데, 나중에 집에 오는 길에 가벼운 마음으로 코드 읽어보니까 어디가 문제인지 알겠더라고...</p>
+<h3>구현이 안 된 기능들</h3>
+<p>이력서 상세 페이지에서 누락된 정보들이 있어서 UI 수정하고, 다른 팀원 담당 기능 중에 백 오류로 구현이 안 된 기능이 있었는데, 이건 발표 때 발견한 오류랑 비슷한 이유라서 프론트 담당자랑 백 담당자 허락받고 고쳤어!</p>
+<p>--수정한 부분--</p>
+<p><img alt="일이요 화면" src="/static/images/125-project/45.png" /></p>
+<p>다른 계정으로 스크랩을 해도 계속 DB에 userId=1로 찍히길래 코드 읽어보니까 저 값에서 계속 오류가 나는데, 대체값을 설정해놔서 코드도 동작을 하고, userId=1인 계정으로 연습할 때는 정상 작동하는 거였어...  찾아보니 JWT 때문이라고 하는데, 내가 JWT는 잘 모르고 프론트에서 로컬에 저장해둔 userId 보내주면 되는 문제 같아서 헤더에 userId 포함시키고, 백 코드도 헤더에서 userId 받아오도록 수정하니까 잘 작동함!! 구현 안 된 스크랩 취소, 스크랩 여부 확인도 비슷하게 수정하니까 잘 동작해</p>
+<p>아무튼!!! 이렇게 길었던 정규 프로젝트가 끝났다~ 할 땐 힘들었는데, 막상 끝내니까 너무 뿌듯하다... 프로젝트 중독됨</p>
+<p>이번 프로젝트 때는 전보다 백 서버 사용이나 postman 사용도 편해져서 개발 진행도 매끄러워진 것 같고, 노션이랑 깃 사용도 편해졌어! 전에는 깃 사용이 어려워서 충돌나는 부분은 맨날 팀원이랑 코드 복붙해서 옮겼는데 ㅎㅎ... 이번에 진행하면서 node.js를 배우고 싶다는 생각이 들었어... 프론트도 재밌지만 백도 알아두면 프론트 개발에 도움될 것 같고, 무엇보다 open ai나 크롤링같은 기능 보면서 너무 재밌어보였어!! 기회되면 한 번 스프링이든 노드든 공부해봐야지</p>
+<hr />
+<p><em>2025년 8월 24일에 <a href="https://blog.naver.com/viva-1a-vida/223981632455">네이버 블로그</a>에 올린 글을 옮겨 왔습니다.</em></p>
+<p>관련 저장소: <a href="https://github.com/mingging27/125-ai-career-platform">mingging27/125-ai-career-platform</a></p>
+    </div>
+    
+    
+    <nav class="post-nav"><a class="nav-next" href="../../posts/2025-09-01-springboot-5days/"><span>최근 글</span>스프링부트 5일 학습 정리 (웹 서비스 동작 원리 ~ 댓글 REST API)</a><a class="nav-prev" href="../../posts/2025-03-03-club-hackathon-review/"><span>이전 글</span>동아리 해커톤 후기</a></nav>
+  </article>
+
+</main>
+<footer class="site-footer">
+  <div class="wrap footer-inner">
+    <p>mingging27 · <a href="../../feed.xml">RSS</a> · <a href="https://github.com/mingging27">GitHub</a></p>
+    <p class="muted">GitHub Pages 와 Actions 로 돌아갑니다. 광고·추적 스크립트 없음.</p>
+  </div>
+</footer>
+<script src="../../static/app.js" defer></script>
+</body>
+</html>
