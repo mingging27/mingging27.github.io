@@ -42,26 +42,5 @@
       <pubDate>Sat, 12 Dec 2026 06:20:00 +0900</pubDate>
       <description>로컬 크론과 클라우드 예약, 두 AI 에이전트가 서로를 직접 호출하지 않고 Google Docs의 상태 태그만 보고 이어서 일하게 만든 카드뉴스 제작 구조입니다. 추가 API 비용 없이 돌린 방법과 안전장치를 정리했습니다.</description>
     </item>
-    <item>
-      <title>ESP32-S3에서 BLE AMS로 아이폰 음악 정보 읽기</title>
-      <link>https://mingging27.github.io/posts/2026-12-09-esp32-s3-ble-ams-music-info/</link>
-      <guid isPermaLink="true">https://mingging27.github.io/posts/2026-12-09-esp32-s3-ble-ams-music-info/</guid>
-      <pubDate>Wed, 09 Dec 2026 21:40:00 +0900</pubDate>
-      <description>AMS 구독은 성공했는데 알림이 한 번도 오지 않았습니다. 원인은 엔티티 속성 플래그를 쓰지 않은 것과, iOS 쪽에 남아 있던 본딩 캐시였습니다.</description>
-    </item>
-    <item>
-      <title>iOS 단축어에서 로컬 서버로 POST가 안 될 때 확인한 세 가지</title>
-      <link>https://mingging27.github.io/posts/2026-12-08-ios-shortcuts-local-post/</link>
-      <guid isPermaLink="true">https://mingging27.github.io/posts/2026-12-08-ios-shortcuts-local-post/</guid>
-      <pubDate>Tue, 08 Dec 2026 15:10:00 +0900</pubDate>
-      <description>단축어는 &quot;완료&quot;라고 하는데 서버 로그에는 요청이 없었습니다. ATS, 로컬 네트워크 권한, Content-Type 순서로 좁혔습니다.</description>
-    </item>
-    <item>
-      <title>알림톡으로 인증번호를 보내는 이유 — SMS와 무엇이 다른가</title>
-      <link>https://mingging27.github.io/posts/2026-12-05-kakaotalk-otp-vs-sms-mfa/</link>
-      <guid isPermaLink="true">https://mingging27.github.io/posts/2026-12-05-kakaotalk-otp-vs-sms-mfa/</guid>
-      <pubDate>Sat, 05 Dec 2026 22:05:00 +0900</pubDate>
-      <description>문자 대신 카카오톡으로 인증번호를 보내는 건 보안이 강해서가 아니라 도달률과 비용 때문입니다. MFA 관점에서 두 채널의 차이를 정리했습니다.</description>
-    </item>
   </channel>
 </rss>
